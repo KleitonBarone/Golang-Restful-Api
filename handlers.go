@@ -36,41 +36,25 @@ type albumHandler struct {
 // @Failure 400 {object} errorResponse
 // @Router /albums [get]
 func (h albumHandler) getAlbums(c *gin.Context) {
-	query, err := url.ParseQuery(c.Request.URL.RawQuery)
+	query, err := parseAlbumListQuery(c.Request.URL.RawQuery)
 	if err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid query string"})
-		return
-	}
-	limit, hasLimit, ok := queryIntAtLeast(c, query, "limit", 1, "limit must be a positive integer")
-	if !ok {
-		return
-	}
-	offset, hasOffset, ok := queryIntAtLeast(c, query, "offset", 0, "offset must be a non-negative integer")
-	if !ok {
-		return
-	}
-	artist, hasArtist, ok := singleQueryValue(c, query, "artist")
-	if !ok {
-		return
-	}
-	if hasArtist && (!utf8.ValidString(artist) || strings.TrimSpace(artist) == "") {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "artist must be non-blank valid UTF-8"})
+		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 
 	// HEAD needs validated metadata, without copying or encoding album payloads.
 	if c.Request.Method == http.MethodHead {
-		if hasLimit || hasOffset || hasArtist {
-			setAlbumPageHeaders(c, query, limit, offset, h.store.count(artist))
+		if query.includeMetadata {
+			setAlbumPageHeaders(c, query, h.store.count(query.artist))
 		}
 		c.Header("Content-Type", "application/json; charset=utf-8")
 		c.Status(http.StatusOK)
 		return
 	}
 
-	albums, total := h.store.listPage(limit, offset, artist)
-	if hasLimit || hasOffset || hasArtist {
-		setAlbumPageHeaders(c, query, limit, offset, total)
+	albums, total := h.store.listPage(query.limit, query.offset, query.artist)
+	if query.includeMetadata {
+		setAlbumPageHeaders(c, query, total)
 	}
 	if albums == nil {
 		albums = []album{}
@@ -78,39 +62,76 @@ func (h albumHandler) getAlbums(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, albums)
 }
 
-// setAlbumPageHeaders uses the page's snapshot total and already validated query.
-func setAlbumPageHeaders(c *gin.Context, query url.Values, limit, offset, total int) {
-	c.Header("X-Total-Count", strconv.Itoa(total))
-	// Subtract before adding so even the largest accepted integers cannot overflow.
-	if limit > 0 && offset < total && limit < total-offset {
-		query.Set("offset", strconv.Itoa(offset+limit))
-		c.Header("Link", "</albums?"+query.Encode()+">; rel=\"next\"")
-	}
+// albumListQuery holds validated GET and HEAD /albums query parameters.
+type albumListQuery struct {
+	// values keeps the parsed query so next-page links preserve the request's parameters.
+	values url.Values
+	// limit is zero when unbounded.
+	limit  int
+	offset int
+	// artist is empty when filtering is disabled.
+	artist string
+	// includeMetadata reports whether artist, limit, or offset was supplied,
+	// which adds X-Total-Count and next-page links to the response.
+	includeMetadata bool
 }
 
-func queryIntAtLeast(c *gin.Context, query url.Values, name string, minimum int, invalidMessage string) (int, bool, bool) {
-	raw, exists, ok := singleQueryValue(c, query, name)
-	if !ok || !exists {
-		return 0, exists, ok
+// parseAlbumListQuery validates the raw /albums query. Errors carry
+// client-facing messages, checked fully for limit, then offset, then artist.
+func parseAlbumListQuery(rawQuery string) (albumListQuery, error) {
+	values, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return albumListQuery{}, errors.New("invalid query string")
+	}
+	query := albumListQuery{
+		values:          values,
+		includeMetadata: values.Has("limit") || values.Has("offset") || values.Has("artist"),
+	}
+	if query.limit, err = queryIntAtLeast(values, "limit", 1, "limit must be a positive integer"); err != nil {
+		return albumListQuery{}, err
+	}
+	if query.offset, err = queryIntAtLeast(values, "offset", 0, "offset must be a non-negative integer"); err != nil {
+		return albumListQuery{}, err
+	}
+	if query.artist, err = singleQueryValue(values, "artist"); err != nil {
+		return albumListQuery{}, err
+	}
+	if values.Has("artist") && (!utf8.ValidString(query.artist) || strings.TrimSpace(query.artist) == "") {
+		return albumListQuery{}, errors.New("artist must be non-blank valid UTF-8")
+	}
+	return query, nil
+}
+
+// queryIntAtLeast returns zero for an absent parameter.
+func queryIntAtLeast(values url.Values, name string, minimum int, invalidMessage string) (int, error) {
+	raw, err := singleQueryValue(values, name)
+	if err != nil || !values.Has(name) {
+		return 0, err
 	}
 	value, err := strconv.Atoi(raw)
 	if err != nil || value < minimum {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: invalidMessage})
-		return 0, true, false
+		return 0, errors.New(invalidMessage)
 	}
-	return value, true, true
+	return value, nil
 }
 
-func singleQueryValue(c *gin.Context, query url.Values, name string) (string, bool, bool) {
-	values, exists := query[name]
-	if !exists {
-		return "", false, true
+// singleQueryValue returns an empty string for an absent parameter and
+// rejects repeated parameters.
+func singleQueryValue(values url.Values, name string) (string, error) {
+	if len(values[name]) > 1 {
+		return "", errors.New(name + " must be specified once")
 	}
-	if len(values) != 1 {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: name + " must be specified once"})
-		return "", true, false
+	return values.Get(name), nil
+}
+
+// setAlbumPageHeaders uses the page's snapshot total and already validated query.
+func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
+	c.Header("X-Total-Count", strconv.Itoa(total))
+	// Subtract before adding so even the largest accepted integers cannot overflow.
+	if query.limit > 0 && query.offset < total && query.limit < total-query.offset {
+		query.values.Set("offset", strconv.Itoa(query.offset+query.limit))
+		c.Header("Link", "</albums?"+query.values.Encode()+">; rel=\"next\"")
 	}
-	return values[0], true, true
 }
 
 // postAlbums adds an album from JSON received in the request body.
