@@ -2,7 +2,18 @@
 
 ## Next
 
-No capabilities are scheduled.
+1. Album-list requests parse `artist`, `limit`, and `offset` into one typed
+   query value with a pure function, so GET and HEAD stop threading
+   `(value, exists, ok)` results and repeated presence checks through the
+   handler. Error messages, status codes, and next-page links stay unchanged.
+
+2. Full and partial album validation share the title, artist, and price rules,
+   so the two validators cannot drift apart while keeping their existing
+   messages.
+
+3. Bodyless HEAD responses for health, album lookup, and collection metadata
+   set status and JSON content type through one helper instead of three
+   repeated header literals.
 
 ## Completed
 
