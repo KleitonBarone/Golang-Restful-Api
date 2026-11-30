@@ -60,27 +60,32 @@ type errorResponse struct {
 	Message string `json:"message"`
 }
 
+// validateAlbum checks the ID, then applies the shared field rules to every
+// mutable field. It returns an empty string for a valid album.
 func validateAlbum(candidate album) string {
 	switch {
 	case strings.TrimSpace(candidate.ID) == "":
 		return "id is required"
 	case candidate.ID == "." || candidate.ID == "..":
 		return "id must not be . or .."
-	case strings.TrimSpace(candidate.Title) == "":
-		return "title is required"
-	case strings.TrimSpace(candidate.Artist) == "":
-		return "artist is required"
-	case candidate.Price <= 0:
-		return "price must be greater than zero"
 	default:
-		return ""
+		return validateSuppliedFields(albumPatch{Title: &candidate.Title, Artist: &candidate.Artist, Price: &candidate.Price})
 	}
 }
 
+// validateAlbumPatch requires at least one field and applies the shared field
+// rules to the supplied fields. It returns an empty string for a valid patch.
 func validateAlbumPatch(candidate albumPatch) string {
-	switch {
-	case candidate.Title == nil && candidate.Artist == nil && candidate.Price == nil:
+	if candidate.Title == nil && candidate.Artist == nil && candidate.Price == nil {
 		return "at least one album field is required"
+	}
+	return validateSuppliedFields(candidate)
+}
+
+// validateSuppliedFields holds the title, artist, and price rules shared by
+// full and partial album validation. Omitted fields are not checked.
+func validateSuppliedFields(candidate albumPatch) string {
+	switch {
 	case candidate.Title != nil && strings.TrimSpace(*candidate.Title) == "":
 		return "title is required"
 	case candidate.Artist != nil && strings.TrimSpace(*candidate.Artist) == "":
