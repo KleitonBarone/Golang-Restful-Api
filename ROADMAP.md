@@ -2,11 +2,13 @@
 
 ## Next
 
-1. Bodyless HEAD responses for health, album lookup, and collection metadata
-   set status and JSON content type through one helper instead of three
-   repeated header literals.
+No capabilities are currently scheduled.
 
 ## Completed
+
+- Bodyless HEAD responses for health, album lookup, and collection metadata
+  set status and JSON content type through one helper instead of three
+  repeated header literals. Statuses, headers, and empty bodies are unchanged.
 
 - Full and partial album validation share the title, artist, and price rules,
   so the two validators cannot drift apart. Messages and their order are

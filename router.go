@@ -166,8 +166,7 @@ func unescapePathParams(c *gin.Context) {
 // @Router /health [get]
 func getHealth(c *gin.Context) {
 	if c.Request.Method == http.MethodHead {
-		c.Header("Content-Type", "application/json; charset=utf-8")
-		c.Status(http.StatusOK)
+		respondHeadJSON(c)
 		return
 	}
 	c.JSON(http.StatusOK, healthResponse{Status: "ok"})

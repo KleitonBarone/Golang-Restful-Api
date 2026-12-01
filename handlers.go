@@ -47,8 +47,7 @@ func (h albumHandler) getAlbums(c *gin.Context) {
 		if query.includeMetadata {
 			setAlbumPageHeaders(c, query, h.store.count(query.artist))
 		}
-		c.Header("Content-Type", "application/json; charset=utf-8")
-		c.Status(http.StatusOK)
+		respondHeadJSON(c)
 		return
 	}
 
@@ -124,6 +123,13 @@ func singleQueryValue(values url.Values, name string) (string, error) {
 	return values.Get(name), nil
 }
 
+// respondHeadJSON completes a successful HEAD request with GET's status and
+// JSON content type, without encoding a response body.
+func respondHeadJSON(c *gin.Context) {
+	c.Header("Content-Type", "application/json; charset=utf-8")
+	c.Status(http.StatusOK)
+}
+
 // setAlbumPageHeaders uses the page's snapshot total and already validated query.
 func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 	c.Header("X-Total-Count", strconv.Itoa(total))
@@ -186,8 +192,7 @@ func (h albumHandler) getAlbumByID(c *gin.Context) {
 	}
 
 	if c.Request.Method == http.MethodHead {
-		c.Header("Content-Type", "application/json; charset=utf-8")
-		c.Status(http.StatusOK)
+		respondHeadJSON(c)
 		return
 	}
 
