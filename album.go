@@ -61,39 +61,39 @@ type errorResponse struct {
 }
 
 // validateAlbum checks the ID, then applies the shared field rules to every
-// mutable field. It returns an empty string for a valid album.
-func validateAlbum(candidate album) string {
+// mutable field. Error messages are client-facing.
+func validateAlbum(candidate album) error {
 	switch {
 	case strings.TrimSpace(candidate.ID) == "":
-		return "id is required"
+		return errors.New("id is required")
 	case candidate.ID == "." || candidate.ID == "..":
-		return "id must not be . or .."
+		return errors.New("id must not be . or ..")
 	default:
 		return validateSuppliedFields(albumPatch{Title: &candidate.Title, Artist: &candidate.Artist, Price: &candidate.Price})
 	}
 }
 
 // validateAlbumPatch requires at least one field and applies the shared field
-// rules to the supplied fields. It returns an empty string for a valid patch.
-func validateAlbumPatch(candidate albumPatch) string {
+// rules to the supplied fields. Error messages are client-facing.
+func validateAlbumPatch(candidate albumPatch) error {
 	if candidate.Title == nil && candidate.Artist == nil && candidate.Price == nil {
-		return "at least one album field is required"
+		return errors.New("at least one album field is required")
 	}
 	return validateSuppliedFields(candidate)
 }
 
 // validateSuppliedFields holds the title, artist, and price rules shared by
 // full and partial album validation. Omitted fields are not checked.
-func validateSuppliedFields(candidate albumPatch) string {
+func validateSuppliedFields(candidate albumPatch) error {
 	switch {
 	case candidate.Title != nil && strings.TrimSpace(*candidate.Title) == "":
-		return "title is required"
+		return errors.New("title is required")
 	case candidate.Artist != nil && strings.TrimSpace(*candidate.Artist) == "":
-		return "artist is required"
+		return errors.New("artist is required")
 	case candidate.Price != nil && *candidate.Price <= 0:
-		return "price must be greater than zero"
+		return errors.New("price must be greater than zero")
 	default:
-		return ""
+		return nil
 	}
 }
 

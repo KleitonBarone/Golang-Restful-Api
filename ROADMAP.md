@@ -2,12 +2,14 @@
 
 ## Next
 
-1. Full and partial album validation return `error` instead of an
-   empty-string sentinel, so the compiler distinguishes valid results from
-   messages at every handler call site. Messages and their order are
-   unchanged.
+No capabilities are currently scheduled.
 
 ## Completed
+
+- Full and partial album validation return `error` instead of an
+  empty-string sentinel, so the compiler distinguishes valid results from
+  messages at every handler call site. Messages and their order are
+  unchanged.
 
 - JSON mutation bodies are read and decoded by one pure function that returns
   an error, so the HTTP layer maps size and decode failures to responses in

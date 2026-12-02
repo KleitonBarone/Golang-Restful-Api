@@ -161,8 +161,8 @@ func (h albumHandler) postAlbums(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if validationError := validateAlbum(newAlbum); validationError != "" {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: validationError})
+	if err := validateAlbum(newAlbum); err != nil {
+		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 
@@ -220,8 +220,8 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if validationError := validateAlbum(updatedAlbum); validationError != "" {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: validationError})
+	if err := validateAlbum(updatedAlbum); err != nil {
+		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 	if updatedAlbum.ID != c.Param("id") {
@@ -259,8 +259,8 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if validationError := validateAlbumPatch(changes); validationError != "" {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: validationError})
+	if err := validateAlbumPatch(changes); err != nil {
+		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 
