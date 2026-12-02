@@ -273,44 +273,49 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, updatedAlbum)
 }
 
-// decodeJSONRequest validates the media type and applies the shared body limit before decoding JSON.
+// decodeJSONRequest validates the media type and applies the shared body limit,
+// then maps any read or decode failure to its client-error response.
 func decodeJSONRequest[T any](c *gin.Context) (T, bool) {
-	var empty T
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/json" {
+		var empty T
 		c.IndentedJSON(http.StatusUnsupportedMediaType, errorResponse{Message: "content type must be application/json"})
 		return empty, false
 	}
 
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAlbumRequestBodyBytes)
-	body, err := io.ReadAll(c.Request.Body)
-	if err != nil {
-		var maxBytesError *http.MaxBytesError
-		if errors.As(err, &maxBytesError) {
-			c.IndentedJSON(http.StatusRequestEntityTooLarge, errorResponse{Message: "request body too large"})
-			return empty, false
-		}
+	request, err := readJSONRequest[T](http.MaxBytesReader(c.Writer, c.Request.Body, maxAlbumRequestBodyBytes))
+	var maxBytesError *http.MaxBytesError
+	switch {
+	case errors.As(err, &maxBytesError):
+		c.IndentedJSON(http.StatusRequestEntityTooLarge, errorResponse{Message: "request body too large"})
+	case err != nil:
 		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
-		return empty, false
+	default:
+		return request, true
 	}
-	if !validJSONText(body) {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
-		return empty, false
-	}
-	if err := rejectDuplicateFields(body); err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
-		return empty, false
-	}
+	return request, false
+}
 
+// readJSONRequest reads the complete body and decodes exactly one JSON value
+// into T. It rejects text, duplicate fields, and unknown fields that
+// encoding/json would otherwise accept. Read errors are returned unwrapped.
+func readJSONRequest[T any](body io.Reader) (T, error) {
 	var request T
-	decoder := json.NewDecoder(bytes.NewReader(body))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
-		return empty, false
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return request, err
+	}
+	if !validJSONText(data) {
+		return request, errors.New("invalid JSON text")
+	}
+	if err := rejectDuplicateFields(data); err != nil {
+		return request, err
 	}
 
-	return request, true
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&request)
+	return request, err
 }
 
 // validJSONText checks the entire body for a single JSON value and rejects

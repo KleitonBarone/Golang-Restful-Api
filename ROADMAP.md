@@ -2,17 +2,17 @@
 
 ## Next
 
-1. JSON mutation bodies are read and decoded by one pure function that returns
-   an error, so the HTTP layer maps read, size, and decode failures to
-   responses in one place instead of four repeated `invalid request body`
-   branches. Statuses and messages are unchanged.
-
-2. Full and partial album validation return `error` instead of an
+1. Full and partial album validation return `error` instead of an
    empty-string sentinel, so the compiler distinguishes valid results from
    messages at every handler call site. Messages and their order are
    unchanged.
 
 ## Completed
+
+- JSON mutation bodies are read and decoded by one pure function that returns
+  an error, so the HTTP layer maps size and decode failures to responses in
+  one place instead of four repeated `invalid request body` branches.
+  Statuses and messages are unchanged.
 
 - Bodyless HEAD responses for health, album lookup, and collection metadata
   set status and JSON content type through one helper instead of three
