@@ -2,10 +2,6 @@
 
 ## Next
 
-- POST, PUT, and PATCH decode and validate request bodies in one step, so the
-  three handlers no longer repeat the validation-to-400 mapping after
-  decoding. Statuses, messages, and their order are unchanged.
-
 - The in-memory store's `count` and `listPage` share one artist-matching rule,
   so HEAD totals and GET pages cannot disagree about which albums match a
   filter. Results and the page-only copy are unchanged.
@@ -15,6 +11,10 @@
   literals. Statuses and bodies are unchanged.
 
 ## Completed
+
+- POST, PUT, and PATCH decode and validate request bodies in one step, so the
+  three handlers no longer repeat the validation-to-400 mapping after
+  decoding. Statuses, messages, and their order are unchanged.
 
 - Full and partial album validation return `error` instead of an
   empty-string sentinel, so the compiler distinguishes valid results from

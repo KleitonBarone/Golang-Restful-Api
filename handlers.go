@@ -157,12 +157,8 @@ func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums [post]
 func (h albumHandler) postAlbums(c *gin.Context) {
-	newAlbum, ok := decodeJSONRequest[album](c)
+	newAlbum, ok := decodeJSONRequest(c, validateAlbum)
 	if !ok {
-		return
-	}
-	if err := validateAlbum(newAlbum); err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 
@@ -216,12 +212,8 @@ func (h albumHandler) getAlbumByID(c *gin.Context) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums/{id} [put]
 func (h albumHandler) putAlbumByID(c *gin.Context) {
-	updatedAlbum, ok := decodeJSONRequest[album](c)
+	updatedAlbum, ok := decodeJSONRequest(c, validateAlbum)
 	if !ok {
-		return
-	}
-	if err := validateAlbum(updatedAlbum); err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 	if updatedAlbum.ID != c.Param("id") {
@@ -255,12 +247,8 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums/{id} [patch]
 func (h albumHandler) patchAlbumByID(c *gin.Context) {
-	changes, ok := decodeJSONRequest[albumPatch](c)
+	changes, ok := decodeJSONRequest(c, validateAlbumPatch)
 	if !ok {
-		return
-	}
-	if err := validateAlbumPatch(changes); err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 		return
 	}
 
@@ -274,8 +262,10 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 }
 
 // decodeJSONRequest validates the media type and applies the shared body limit,
-// then maps any read or decode failure to its client-error response.
-func decodeJSONRequest[T any](c *gin.Context) (T, bool) {
+// decodes the body, and checks it with validate. It maps any read, decode, or
+// validation failure to its client-error response; validation errors carry
+// client-facing messages.
+func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) {
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/json" {
 		var empty T
@@ -291,6 +281,10 @@ func decodeJSONRequest[T any](c *gin.Context) (T, bool) {
 	case err != nil:
 		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
 	default:
+		if err := validate(request); err != nil {
+			c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
+			break
+		}
 		return request, true
 	}
 	return request, false
