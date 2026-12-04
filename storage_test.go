@@ -108,6 +108,16 @@ func TestAlbumStorePageAndTotalShareSnapshot(t *testing.T) {
 	}
 }
 
+func TestAlbumStoreCountMatchesPageTotal(t *testing.T) {
+	store := newAlbumStore(seedAlbums())
+	for _, artist := range []string{"", "John Coltrane", "john coltrane", "Unknown"} {
+		_, total := store.listPage(1, 0, artist)
+		if count := store.count(artist); count != total {
+			t.Fatalf("artist %q: count %d disagrees with page total %d", artist, count, total)
+		}
+	}
+}
+
 func TestAlbumStoreFilteredPageIsDetached(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	original := seedAlbums()[0]

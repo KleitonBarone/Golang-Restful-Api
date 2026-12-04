@@ -32,12 +32,9 @@ func newAlbumStore(albums []album) *inMemoryAlbumStore {
 func (s *inMemoryAlbumStore) count(artist string) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	if artist == "" {
-		return len(s.albums)
-	}
 	total := 0
 	for _, candidate := range s.albums {
-		if candidate.Artist == artist {
+		if matchesArtist(candidate, artist) {
 			total++
 		}
 	}
@@ -47,29 +44,24 @@ func (s *inMemoryAlbumStore) count(artist string) int {
 func (s *inMemoryAlbumStore) listPage(limit, offset int, artist string) ([]album, int) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	if artist != "" {
-		var page []album
-		total := 0
-		for _, candidate := range s.albums {
-			if candidate.Artist != artist {
-				continue
-			}
-			if total >= offset && (limit == 0 || len(page) < limit) {
-				page = append(page, candidate)
-			}
-			total++
+	var page []album
+	total := 0
+	for _, candidate := range s.albums {
+		if !matchesArtist(candidate, artist) {
+			continue
 		}
-		return page, total
+		if total >= offset && (limit == 0 || len(page) < limit) {
+			page = append(page, candidate)
+		}
+		total++
 	}
-	total := len(s.albums)
-	if offset >= total {
-		return nil, total
-	}
-	end := total
-	if limit > 0 && limit < total-offset {
-		end = offset + limit
-	}
-	return append([]album(nil), s.albums[offset:end]...), total
+	return page, total
+}
+
+// matchesArtist is the single filter rule for count and listPage: an empty
+// artist matches every album, otherwise the match is exact and case-sensitive.
+func matchesArtist(candidate album, artist string) bool {
+	return artist == "" || candidate.Artist == artist
 }
 
 func (s *inMemoryAlbumStore) get(id string) (album, bool) {
