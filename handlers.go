@@ -130,6 +130,12 @@ func respondHeadJSON(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
+// respondAlbumNotFound is the shared 404 for lookup, replacement, partial
+// update, and deletion of a missing album.
+func respondAlbumNotFound(c *gin.Context) {
+	c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+}
+
 // setAlbumPageHeaders uses the page's snapshot total and already validated query.
 func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 	c.Header("X-Total-Count", strconv.Itoa(total))
@@ -183,7 +189,7 @@ func (h albumHandler) postAlbums(c *gin.Context) {
 func (h albumHandler) getAlbumByID(c *gin.Context) {
 	currentAlbum, ok := h.store.get(c.Param("id"))
 	if !ok {
-		c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+		respondAlbumNotFound(c)
 		return
 	}
 
@@ -223,7 +229,7 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 
 	updatedAlbum, ok = h.store.update(c.Param("id"), updatedAlbum)
 	if !ok {
-		c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+		respondAlbumNotFound(c)
 		return
 	}
 
@@ -254,7 +260,7 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 
 	updatedAlbum, ok := h.store.patch(c.Param("id"), changes)
 	if !ok {
-		c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+		respondAlbumNotFound(c)
 		return
 	}
 
@@ -403,7 +409,7 @@ func foldJSONFieldName(name string) string {
 // @Router /albums/{id} [delete]
 func (h albumHandler) deleteAlbumByID(c *gin.Context) {
 	if !h.store.delete(c.Param("id")) {
-		c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+		respondAlbumNotFound(c)
 		return
 	}
 

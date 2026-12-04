@@ -2,11 +2,11 @@
 
 ## Next
 
+## Completed
+
 - Album lookup, replacement, partial update, and deletion return their 404
   through one shared response instead of four repeated `album not found`
   literals. Statuses and bodies are unchanged.
-
-## Completed
 
 - The in-memory store's `count` and `listPage` share one artist-matching rule,
   so HEAD totals and GET pages cannot disagree about which albums match a
