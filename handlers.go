@@ -268,12 +268,12 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 
 // decodeJSONRequest validates the media type and applies the shared body limit,
 // decodes the body, and checks it with validate. It maps any read, decode, or
-// validation failure to its client-error response; validation errors carry
-// client-facing messages.
+// validation failure to its client-error response and returns T's zero value;
+// validation errors carry client-facing messages.
 func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) {
+	var empty T
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/json" {
-		var empty T
 		c.IndentedJSON(http.StatusUnsupportedMediaType, errorResponse{Message: "content type must be application/json"})
 		return empty, false
 	}
@@ -286,13 +286,13 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	case err != nil:
 		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
 	default:
-		if err := validate(request); err != nil {
-			c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
-			break
+		err := validate(request)
+		if err == nil {
+			return request, true
 		}
-		return request, true
+		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
 	}
-	return request, false
+	return empty, false
 }
 
 // readJSONRequest reads the complete body and decodes exactly one JSON value

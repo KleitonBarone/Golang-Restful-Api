@@ -2,11 +2,11 @@
 
 ## Next
 
-1. JSON request decoding returns the zero value on every failure path, so a
-   partially decoded or invalid body can never escape alongside `false`.
-   Statuses and messages are unchanged.
-
 ## Completed
+
+- JSON request decoding returns the zero value on every failure path, so a
+  partially decoded or invalid body can never escape alongside `false`.
+  Statuses and messages are unchanged.
 
 - Album replacement passes only the validated album to storage, which reports
   whether it existed, instead of a redundant path ID and an echoed album.

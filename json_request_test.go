@@ -8,7 +8,38 @@ import (
 	"net/http/httptest"
 	"slices"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 )
+
+func TestDecodeJSONRequestReturnsZeroValueOnFailure(t *testing.T) {
+	for _, scenario := range []struct {
+		name        string
+		contentType string
+		body        string
+		status      int
+	}{
+		{"unsupported media type", "text/plain", `{"title":"Kind of Blue"}`, http.StatusUnsupportedMediaType},
+		{"unknown field", "application/json", `{"title":"Kind of Blue","label":"Columbia"}`, http.StatusBadRequest},
+		{"wrong field type", "application/json", `{"title":"Kind of Blue","price":"free"}`, http.StatusBadRequest},
+		{"validation failure", "application/json", `{"title":"Kind of Blue","price":-1}`, http.StatusBadRequest},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(response)
+			c.Request = httptest.NewRequest(http.MethodPatch, "/albums/1", bytes.NewBufferString(scenario.body))
+			c.Request.Header.Set("Content-Type", scenario.contentType)
+
+			got, ok := decodeJSONRequest(c, validateAlbumPatch)
+			if ok || got != (albumPatch{}) {
+				t.Fatalf("expected zero value and false, got %#v and %v", got, ok)
+			}
+			if response.Code != scenario.status {
+				t.Fatalf("expected status %d, got %d: %s", scenario.status, response.Code, response.Body)
+			}
+		})
+	}
+}
 
 func TestAlbumMutationsValidateUnicodeEscapes(t *testing.T) {
 	for _, route := range []struct {
