@@ -13,7 +13,8 @@ type albumStore interface {
 	listPage(limit, offset int, artist string) ([]album, int)
 	get(id string) (album, bool)
 	create(album) bool
-	update(id string, album album) (album, bool)
+	// update replaces the stored album with the same ID and reports whether it existed.
+	update(album) bool
 	patch(id string, changes albumPatch) (album, bool)
 	delete(id string) bool
 }
@@ -83,14 +84,14 @@ func (s *inMemoryAlbumStore) create(newAlbum album) bool {
 	return true
 }
 
-func (s *inMemoryAlbumStore) update(id string, updatedAlbum album) (album, bool) {
+func (s *inMemoryAlbumStore) update(updatedAlbum album) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if index := s.indexOfID(id); index >= 0 {
+	if index := s.indexOfID(updatedAlbum.ID); index >= 0 {
 		s.albums[index] = updatedAlbum
-		return updatedAlbum, true
+		return true
 	}
-	return album{}, false
+	return false
 }
 
 func (s *inMemoryAlbumStore) patch(id string, changes albumPatch) (album, bool) {

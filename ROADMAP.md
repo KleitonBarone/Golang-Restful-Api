@@ -2,16 +2,15 @@
 
 ## Next
 
-1. Album replacement passes only the validated album to storage, which
-   reports whether it existed. The handler already requires the body ID to
-   match the path, so the separate ID argument and the echoed album return
-   value are redundant. Statuses and bodies are unchanged.
-
-2. JSON request decoding returns the zero value on every failure path, so a
+1. JSON request decoding returns the zero value on every failure path, so a
    partially decoded or invalid body can never escape alongside `false`.
    Statuses and messages are unchanged.
 
 ## Completed
+
+- Album replacement passes only the validated album to storage, which reports
+  whether it existed, instead of a redundant path ID and an echoed album.
+  Statuses and bodies are unchanged.
 
 - Album lookup, replacement, partial update, and deletion return their 404
   through one shared response instead of four repeated `album not found`

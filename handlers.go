@@ -227,8 +227,7 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 		return
 	}
 
-	updatedAlbum, ok = h.store.update(c.Param("id"), updatedAlbum)
-	if !ok {
+	if !h.store.update(updatedAlbum) {
 		respondAlbumNotFound(c)
 		return
 	}

@@ -80,7 +80,7 @@ func TestAlbumStorePageIsDetached(t *testing.T) {
 	}
 	updated := original
 	updated.Artist = "Changed by store"
-	store.update(original.ID, updated)
+	store.update(updated)
 	if page[0].Artist != original.Artist {
 		t.Fatal("updating store altered a previously returned page")
 	}
@@ -131,7 +131,7 @@ func TestAlbumStoreFilteredPageIsDetached(t *testing.T) {
 	}
 	updated := original
 	updated.Artist = "Changed by store"
-	store.update(original.ID, updated)
+	store.update(updated)
 	if page[0].Artist != original.Artist {
 		t.Fatal("updating store altered a previously returned filtered page")
 	}

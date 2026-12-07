@@ -404,14 +404,14 @@ func (s *stubAlbumStore) create(newAlbum album) bool {
 	return true
 }
 
-func (s *stubAlbumStore) update(id string, updatedAlbum album) (album, bool) {
+func (s *stubAlbumStore) update(updatedAlbum album) bool {
 	for index, candidate := range s.albums {
-		if candidate.ID == id {
+		if candidate.ID == updatedAlbum.ID {
 			s.albums[index] = updatedAlbum
-			return updatedAlbum, true
+			return true
 		}
 	}
-	return album{}, false
+	return false
 }
 
 func (s *stubAlbumStore) patch(id string, changes albumPatch) (album, bool) {
