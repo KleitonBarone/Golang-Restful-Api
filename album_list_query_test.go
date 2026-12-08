@@ -17,7 +17,7 @@ func TestParseAlbumListQueryValues(t *testing.T) {
 		{
 			name:     "all parameters",
 			rawQuery: "artist=Miles+Davis&limit=2&offset=4",
-			want:     albumListQuery{limit: 2, offset: 4, artist: "Miles Davis", includeMetadata: true},
+			want:     albumListQuery{albumPage: albumPage{artist: "Miles Davis", limit: 2, offset: 4}, includeMetadata: true},
 		},
 	}
 	for _, scenario := range scenarios {

@@ -14,7 +14,7 @@ type metadataOnlyAlbumStore struct {
 	artist     string
 }
 
-func (s *metadataOnlyAlbumStore) listPage(limit, offset int, artist string) ([]album, int) {
+func (s *metadataOnlyAlbumStore) listPage(albumPage) ([]album, int) {
 	s.t.Fatal("HEAD must not read a page payload")
 	return nil, 0
 }

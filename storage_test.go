@@ -7,7 +7,7 @@ import (
 )
 
 func allStoredAlbums(store albumStore) []album {
-	albums, _ := store.listPage(0, 0, "")
+	albums, _ := store.listPage(albumPage{})
 	return albums
 }
 
@@ -59,20 +59,20 @@ func TestAlbumStorePageBounds(t *testing.T) {
 		{name: "maximum offset", limit: maxInt, offset: maxInt},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			page, total := newAlbumStore(albums).listPage(scenario.limit, scenario.offset, "")
+			page, total := newAlbumStore(albums).listPage(albumPage{limit: scenario.limit, offset: scenario.offset})
 			if total != len(albums) || !slices.Equal(page, scenario.want) {
 				t.Fatalf("expected page %v and total %d, got %v and %d", scenario.want, len(albums), page, total)
 			}
 		})
 	}
-	if page, total := newAlbumStore(nil).listPage(1, 0, ""); len(page) != 0 || total != 0 {
+	if page, total := newAlbumStore(nil).listPage(albumPage{limit: 1}); len(page) != 0 || total != 0 {
 		t.Fatalf("expected empty page and zero total, got %v and %d", page, total)
 	}
 }
 
 func TestAlbumStorePageIsDetached(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
-	page, _ := store.listPage(1, 1, "")
+	page, _ := store.listPage(albumPage{limit: 1, offset: 1})
 	original := page[0]
 	page[0].Title = "Changed by caller"
 	if got, _ := store.get(original.ID); got != original {
@@ -100,7 +100,7 @@ func TestAlbumStorePageAndTotalShareSnapshot(t *testing.T) {
 	defer writers.Wait()
 	for range 1000 {
 		for _, artist := range []string{"", "Artist"} {
-			page, total := store.listPage(0, 0, artist)
+			page, total := store.listPage(albumPage{artist: artist})
 			if len(page) != total {
 				t.Fatalf("page and total came from different snapshots: length %d, total %d", len(page), total)
 			}
@@ -111,7 +111,7 @@ func TestAlbumStorePageAndTotalShareSnapshot(t *testing.T) {
 func TestAlbumStoreCountMatchesPageTotal(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	for _, artist := range []string{"", "John Coltrane", "john coltrane", "Unknown"} {
-		_, total := store.listPage(1, 0, artist)
+		_, total := store.listPage(albumPage{artist: artist, limit: 1})
 		if count := store.count(artist); count != total {
 			t.Fatalf("artist %q: count %d disagrees with page total %d", artist, count, total)
 		}
@@ -121,7 +121,7 @@ func TestAlbumStoreCountMatchesPageTotal(t *testing.T) {
 func TestAlbumStoreFilteredPageIsDetached(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	original := seedAlbums()[0]
-	page, total := store.listPage(1, 0, original.Artist)
+	page, total := store.listPage(albumPage{artist: original.Artist, limit: 1})
 	if total != 1 || len(page) != 1 || page[0] != original {
 		t.Fatalf("expected matching album and total one, got %v and %d", page, total)
 	}
@@ -136,7 +136,7 @@ func TestAlbumStoreFilteredPageIsDetached(t *testing.T) {
 		t.Fatal("updating store altered a previously returned filtered page")
 	}
 	maxInt := int(^uint(0) >> 1)
-	if page, total := store.listPage(maxInt, maxInt, updated.Artist); len(page) != 0 || total != 1 {
+	if page, total := store.listPage(albumPage{artist: updated.Artist, limit: maxInt, offset: maxInt}); len(page) != 0 || total != 1 {
 		t.Fatalf("expected empty page and matching total one, got %v and %d", page, total)
 	}
 }

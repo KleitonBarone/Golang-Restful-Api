@@ -9,14 +9,21 @@ type albumStore interface {
 	// An empty artist disables filtering; otherwise the match is exact.
 	count(artist string) int
 	// listPage returns detached albums and the matching total from one snapshot.
-	// An empty artist disables filtering. A zero limit is unbounded, and offset must be non-negative.
-	listPage(limit, offset int, artist string) ([]album, int)
+	listPage(page albumPage) ([]album, int)
 	get(id string) (album, bool)
 	create(album) bool
 	// update replaces the stored album with the same ID and reports whether it existed.
 	update(album) bool
 	patch(id string, changes albumPatch) (album, bool)
 	delete(id string) bool
+}
+
+// albumPage selects matching albums in collection order. An empty artist
+// disables filtering. A zero limit is unbounded, and offset must be non-negative.
+type albumPage struct {
+	artist string
+	limit  int
+	offset int
 }
 
 type inMemoryAlbumStore struct {
@@ -42,21 +49,21 @@ func (s *inMemoryAlbumStore) count(artist string) int {
 	return total
 }
 
-func (s *inMemoryAlbumStore) listPage(limit, offset int, artist string) ([]album, int) {
+func (s *inMemoryAlbumStore) listPage(page albumPage) ([]album, int) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	var page []album
+	var albums []album
 	total := 0
 	for _, candidate := range s.albums {
-		if !matchesArtist(candidate, artist) {
+		if !matchesArtist(candidate, page.artist) {
 			continue
 		}
-		if total >= offset && (limit == 0 || len(page) < limit) {
-			page = append(page, candidate)
+		if total >= page.offset && (page.limit == 0 || len(albums) < page.limit) {
+			albums = append(albums, candidate)
 		}
 		total++
 	}
-	return page, total
+	return albums, total
 }
 
 // matchesArtist is the single filter rule for count and listPage: an empty

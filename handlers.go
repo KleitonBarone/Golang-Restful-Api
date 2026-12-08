@@ -51,7 +51,7 @@ func (h albumHandler) getAlbums(c *gin.Context) {
 		return
 	}
 
-	albums, total := h.store.listPage(query.limit, query.offset, query.artist)
+	albums, total := h.store.listPage(query.albumPage)
 	if query.includeMetadata {
 		setAlbumPageHeaders(c, query, total)
 	}
@@ -65,11 +65,7 @@ func (h albumHandler) getAlbums(c *gin.Context) {
 type albumListQuery struct {
 	// values keeps the parsed query so next-page links preserve the request's parameters.
 	values url.Values
-	// limit is zero when unbounded.
-	limit  int
-	offset int
-	// artist is empty when filtering is disabled.
-	artist string
+	albumPage
 	// includeMetadata reports whether artist, limit, or offset was supplied,
 	// which adds X-Total-Count and next-page links to the response.
 	includeMetadata bool

@@ -373,14 +373,14 @@ func (s *stubAlbumStore) count(artist string) int {
 	return len(s.albums)
 }
 
-func (s *stubAlbumStore) listPage(limit, offset int, artist string) ([]album, int) {
+func (s *stubAlbumStore) listPage(page albumPage) ([]album, int) {
 	total := len(s.albums)
-	if offset >= total {
+	if page.offset >= total {
 		return nil, total
 	}
-	albums := s.albums[offset:]
-	if limit > 0 && limit < len(albums) {
-		albums = albums[:limit]
+	albums := s.albums[page.offset:]
+	if page.limit > 0 && page.limit < len(albums) {
+		albums = albums[:page.limit]
 	}
 	return append([]album(nil), albums...), total
 }
@@ -652,15 +652,13 @@ func TestGetAlbumsPagination(t *testing.T) {
 
 type pageOnlyAlbumStore struct {
 	stubAlbumStore
-	limit  int
-	offset int
-	artist string
-	calls  int
+	page  albumPage
+	calls int
 }
 
-func (s *pageOnlyAlbumStore) listPage(limit, offset int, artist string) ([]album, int) {
+func (s *pageOnlyAlbumStore) listPage(page albumPage) ([]album, int) {
 	s.calls++
-	s.limit, s.offset, s.artist = limit, offset, artist
+	s.page = page
 	return s.albums, 42
 }
 
@@ -668,16 +666,14 @@ func TestGetAlbumsUsesStoragePageAndTotal(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, query := range []struct {
 		path      string
-		limit     int
-		offset    int
-		artist    string
+		page      albumPage
 		wantTotal string
 	}{
 		{path: "/albums"},
-		{path: "/albums?limit=1&offset=2", limit: 1, offset: 2, wantTotal: "42"},
+		{path: "/albums?limit=1&offset=2", page: albumPage{limit: 1, offset: 2}, wantTotal: "42"},
 		{path: "/albums?offset=0", wantTotal: "42"},
-		{path: "/albums?limit=1", limit: 1, wantTotal: "42"},
-		{path: "/albums?artist=Sarah+Vaughan", artist: "Sarah Vaughan", wantTotal: "42"},
+		{path: "/albums?limit=1", page: albumPage{limit: 1}, wantTotal: "42"},
+		{path: "/albums?artist=Sarah+Vaughan", page: albumPage{artist: "Sarah Vaughan"}, wantTotal: "42"},
 	} {
 		t.Run(query.path, func(t *testing.T) {
 			store := &pageOnlyAlbumStore{stubAlbumStore: stubAlbumStore{albums: seedAlbums()[2:]}}
@@ -689,8 +685,8 @@ func TestGetAlbumsUsesStoragePageAndTotal(t *testing.T) {
 			if store.calls != 1 {
 				t.Fatalf("expected one collection read, got %d", store.calls)
 			}
-			if store.limit != query.limit || store.offset != query.offset || store.artist != query.artist {
-				t.Fatalf("expected storage query (%d, %d, %q), got (%d, %d, %q)", query.limit, query.offset, query.artist, store.limit, store.offset, store.artist)
+			if store.page != query.page {
+				t.Fatalf("expected storage page %+v, got %+v", query.page, store.page)
 			}
 			if got := response.Header().Get("X-Total-Count"); got != query.wantTotal {
 				t.Fatalf("expected storage total %q, got %q", query.wantTotal, got)
