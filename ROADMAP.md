@@ -2,6 +2,16 @@
 
 ## Next
 
+1. Album list storage takes the artist filter, limit, and offset as one typed
+   page value instead of two adjacent integers and a string, so call sites
+   cannot silently transpose limit and offset. Results and totals are
+   unchanged.
+
+2. Partial album updates detect explicit null fields during the existing
+   top-level field scan instead of unmarshalling the body into a separate map
+   first, so each mutation body is walked once before typed decoding.
+   Statuses and messages are unchanged.
+
 ## Completed
 
 - JSON request decoding returns the zero value on every failure path, so a
