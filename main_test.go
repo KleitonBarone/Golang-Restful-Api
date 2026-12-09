@@ -1322,6 +1322,7 @@ func TestPatchAlbumByIDRejectsInvalidRequests(t *testing.T) {
 		{name: "Unicode alias null with valid update", path: "/albums/2", body: `{"artiſt":null,"title":"Night Lights"}`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "escaped Unicode alias null with valid update", path: "/albums/2", body: `{"arti\u017ft":null,"price":24.99}`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "null patch", path: "/albums/2", body: `null`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
+		{name: "spaced null field", path: "/albums/2", body: "{ \"title\" : null }", wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "empty patch", path: "/albums/2", body: `{}`, wantStatus: http.StatusBadRequest, wantMessage: "at least one album field is required"},
 		{name: "blank title", path: "/albums/2", body: `{"title":" "}`, wantStatus: http.StatusBadRequest, wantMessage: "title is required"},
 		{name: "zero price", path: "/albums/2", body: `{"price":0}`, wantStatus: http.StatusBadRequest, wantMessage: "price must be greater than zero"},
@@ -1366,6 +1367,7 @@ func TestPutAlbumByIDRejectsInvalidRequests(t *testing.T) {
 		{name: "malformed body", path: "/albums/2", body: `{"id":`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "unknown field", path: "/albums/2", body: `{"id":"2","title":"Night Lights","artist":"Gerry Mulligan","price":24.99,"genre":"jazz"}`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "invalid album", path: "/albums/2", body: `{"id":"2","title":"","artist":"Gerry Mulligan","price":24.99}`, wantStatus: http.StatusBadRequest, wantMessage: "title is required"},
+		{name: "null title", path: "/albums/2", body: `{"id":"2","title":null,"artist":"Gerry Mulligan","price":24.99}`, wantStatus: http.StatusBadRequest, wantMessage: "title is required"},
 		{name: "mismatched id", path: "/albums/2", body: `{"id":"3","title":"Night Lights","artist":"Gerry Mulligan","price":24.99}`, wantStatus: http.StatusBadRequest, wantMessage: "album id must match path id"},
 		{name: "missing album", path: "/albums/missing", body: `{"id":"missing","title":"Night Lights","artist":"Gerry Mulligan","price":24.99}`, wantStatus: http.StatusNotFound, wantMessage: "album not found"},
 	}

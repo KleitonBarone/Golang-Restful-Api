@@ -291,9 +291,16 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	return empty, false
 }
 
+// nullRejectingRequest is implemented by request types that reject explicit
+// JSON nulls, both for the whole body and for the fields it names.
+type nullRejectingRequest interface {
+	rejectsNull(foldedName string) bool
+}
+
 // readJSONRequest reads the complete body and decodes exactly one JSON value
-// into T. It rejects text, duplicate fields, and unknown fields that
-// encoding/json would otherwise accept. Read errors are returned unwrapped.
+// into T. It rejects text, duplicate fields, unknown fields, and nulls rejected
+// by T that encoding/json would otherwise accept. Read errors are returned
+// unwrapped.
 func readJSONRequest[T any](body io.Reader) (T, error) {
 	var request T
 	data, err := io.ReadAll(body)
@@ -303,7 +310,8 @@ func readJSONRequest[T any](body io.Reader) (T, error) {
 	if !validJSONText(data) {
 		return request, errors.New("invalid JSON text")
 	}
-	if err := rejectDuplicateFields(data); err != nil {
+	nulls, _ := any(request).(nullRejectingRequest)
+	if err := scanTopLevelFields(data, nulls); err != nil {
 		return request, err
 	}
 
@@ -347,13 +355,17 @@ func validJSONText(body []byte) bool {
 	return true
 }
 
-// rejectDuplicateFields checks the top-level album fields before JSON decoding
-// can discard repeated names. Field matching follows encoding/json's case folding.
-func rejectDuplicateFields(body []byte) error {
+// scanTopLevelFields checks the top-level album fields in one pass before JSON
+// decoding can discard repeated names or treat nulls as omitted. Field matching
+// follows encoding/json's case folding. A nil nulls accepts every null.
+func scanTopLevelFields(body []byte, nulls nullRejectingRequest) error {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	start, err := decoder.Token()
 	if err != nil {
 		return err
+	}
+	if start == nil && nulls != nil {
+		return errors.New("request body cannot be null")
 	}
 	if start != json.Delim('{') {
 		return nil // The typed decoder reports other invalid request shapes.
@@ -373,6 +385,9 @@ func rejectDuplicateFields(body []byte) error {
 		var value json.RawMessage
 		if err := decoder.Decode(&value); err != nil {
 			return err
+		}
+		if nulls != nil && string(value) == "null" && nulls.rejectsNull(name) {
+			return errors.New("field cannot be null")
 		}
 	}
 	_, err = decoder.Token()

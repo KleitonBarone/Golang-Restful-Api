@@ -2,12 +2,13 @@
 
 ## Next
 
-1. Partial album updates detect explicit null fields during the existing
-   top-level field scan instead of unmarshalling the body into a separate map
-   first, so each mutation body is walked once before typed decoding.
-   Statuses and messages are unchanged.
-
 ## Completed
+
+- Partial album updates detect explicit null fields during the existing
+  top-level field scan instead of unmarshalling the body into a separate map
+  first, so each mutation body is walked once before typed decoding. The
+  patch type no longer needs a custom JSON unmarshaler. Statuses and messages
+  are unchanged.
 
 - Album list storage takes the artist filter, limit, and offset as one typed
   page value, which the parsed list query embeds, instead of two adjacent
