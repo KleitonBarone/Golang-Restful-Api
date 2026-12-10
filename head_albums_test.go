@@ -8,7 +8,7 @@ import (
 )
 
 type metadataOnlyAlbumStore struct {
-	stubAlbumStore
+	*inMemoryAlbumStore
 	t          *testing.T
 	countCalls int
 	artist     string
@@ -47,7 +47,7 @@ func TestHeadAlbumsDoesNotReadAlbumPayloads(t *testing.T) {
 		{path: "/albums?limit=%zz", status: http.StatusBadRequest},
 	} {
 		t.Run(scenario.path, func(t *testing.T) {
-			store := &metadataOnlyAlbumStore{t: t}
+			store := &metadataOnlyAlbumStore{inMemoryAlbumStore: newAlbumStore(seedAlbums()), t: t}
 			response := httptest.NewRecorder()
 			setupRouterWithStore(store).ServeHTTP(response, httptest.NewRequest(http.MethodHead, scenario.path, nil))
 			if response.Code != scenario.status || response.Body.Len() != 0 {

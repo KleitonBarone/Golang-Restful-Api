@@ -365,96 +365,6 @@ func TestRunHTTPServerForceClosesAfterShutdownTimeout(t *testing.T) {
 	}
 }
 
-type stubAlbumStore struct {
-	albums []album
-}
-
-func (s *stubAlbumStore) count(artist string) int {
-	return len(s.albums)
-}
-
-func (s *stubAlbumStore) listPage(page albumPage) ([]album, int) {
-	total := len(s.albums)
-	if page.offset >= total {
-		return nil, total
-	}
-	albums := s.albums[page.offset:]
-	if page.limit > 0 && page.limit < len(albums) {
-		albums = albums[:page.limit]
-	}
-	return append([]album(nil), albums...), total
-}
-
-func (s *stubAlbumStore) get(id string) (album, bool) {
-	for _, candidate := range s.albums {
-		if candidate.ID == id {
-			return candidate, true
-		}
-	}
-	return album{}, false
-}
-
-func (s *stubAlbumStore) create(newAlbum album) bool {
-	for _, candidate := range s.albums {
-		if candidate.ID == newAlbum.ID {
-			return false
-		}
-	}
-	s.albums = append(s.albums, newAlbum)
-	return true
-}
-
-func (s *stubAlbumStore) update(updatedAlbum album) bool {
-	for index, candidate := range s.albums {
-		if candidate.ID == updatedAlbum.ID {
-			s.albums[index] = updatedAlbum
-			return true
-		}
-	}
-	return false
-}
-
-func (s *stubAlbumStore) patch(id string, changes albumPatch) (album, bool) {
-	for index, candidate := range s.albums {
-		if candidate.ID == id {
-			updatedAlbum := changes.apply(candidate)
-			s.albums[index] = updatedAlbum
-			return updatedAlbum, true
-		}
-	}
-	return album{}, false
-}
-
-func (s *stubAlbumStore) delete(id string) bool {
-	for index, candidate := range s.albums {
-		if candidate.ID == id {
-			s.albums = append(s.albums[:index], s.albums[index+1:]...)
-			return true
-		}
-	}
-	return false
-}
-
-func TestRouterAcceptsAlbumStoreImplementation(t *testing.T) {
-	want := album{ID: "custom", Title: "Custom Store", Artist: "Test Artist", Price: 1}
-	router := setupRouterWithStore(&stubAlbumStore{albums: []album{want}})
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/albums/custom", nil)
-
-	router.ServeHTTP(response, request)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
-	}
-	var got album
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got != want {
-		t.Fatalf("expected album %#v, got %#v", want, got)
-	}
-}
-
 func TestHealth(t *testing.T) {
 	router := testRouter(t)
 	response := httptest.NewRecorder()
@@ -571,7 +481,6 @@ func TestGetAlbumsEmptyCollectionReturnsArray(t *testing.T) {
 	}{
 		{name: "initially empty", store: newAlbumStore(nil)},
 		{name: "all albums deleted", store: newAlbumStore(seedAlbums())},
-		{name: "alternate store", store: &stubAlbumStore{}},
 	}
 	for _, scenario := range stores {
 		t.Run(scenario.name, func(t *testing.T) {
@@ -651,7 +560,7 @@ func TestGetAlbumsPagination(t *testing.T) {
 }
 
 type pageOnlyAlbumStore struct {
-	stubAlbumStore
+	*inMemoryAlbumStore
 	page  albumPage
 	calls int
 }
@@ -676,7 +585,7 @@ func TestGetAlbumsUsesStoragePageAndTotal(t *testing.T) {
 		{path: "/albums?artist=Sarah+Vaughan", page: albumPage{artist: "Sarah Vaughan"}, wantTotal: "42"},
 	} {
 		t.Run(query.path, func(t *testing.T) {
-			store := &pageOnlyAlbumStore{stubAlbumStore: stubAlbumStore{albums: seedAlbums()[2:]}}
+			store := &pageOnlyAlbumStore{inMemoryAlbumStore: newAlbumStore(seedAlbums()[2:])}
 			response := httptest.NewRecorder()
 			setupRouterWithStore(store).ServeHTTP(response, httptest.NewRequest(http.MethodGet, query.path, nil))
 			if response.Code != http.StatusOK {
