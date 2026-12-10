@@ -2,6 +2,16 @@
 
 ## Next
 
+- Storage test doubles embed the synchronized in-memory store and override
+  only the method a test observes, replacing the parallel `stubAlbumStore`
+  implementation whose `count` ignores the artist filter. Route behavior and
+  coverage of the storage boundary are unchanged.
+
+- Album-list query parsing validates `artist` through one helper, like
+  `limit` and `offset`, instead of reading it with `singleQueryValue` and
+  checking blankness and UTF-8 in a separate presence-dependent step.
+  Messages and their order are unchanged.
+
 ## Completed
 
 - Partial album updates detect explicit null fields during the existing
