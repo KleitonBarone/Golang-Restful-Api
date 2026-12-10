@@ -88,13 +88,23 @@ func parseAlbumListQuery(rawQuery string) (albumListQuery, error) {
 	if query.offset, err = queryIntAtLeast(values, "offset", 0, "offset must be a non-negative integer"); err != nil {
 		return albumListQuery{}, err
 	}
-	if query.artist, err = singleQueryValue(values, "artist"); err != nil {
+	if query.artist, err = queryArtist(values); err != nil {
 		return albumListQuery{}, err
 	}
-	if values.Has("artist") && (!utf8.ValidString(query.artist) || strings.TrimSpace(query.artist) == "") {
-		return albumListQuery{}, errors.New("artist must be non-blank valid UTF-8")
-	}
 	return query, nil
+}
+
+// queryArtist returns an empty string for an absent artist filter. A supplied
+// artist must be non-blank valid UTF-8.
+func queryArtist(values url.Values) (string, error) {
+	artist, err := singleQueryValue(values, "artist")
+	if err != nil || !values.Has("artist") {
+		return "", err
+	}
+	if !utf8.ValidString(artist) || strings.TrimSpace(artist) == "" {
+		return "", errors.New("artist must be non-blank valid UTF-8")
+	}
+	return artist, nil
 }
 
 // queryIntAtLeast returns zero for an absent parameter.
