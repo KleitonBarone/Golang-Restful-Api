@@ -27,16 +27,9 @@ type albumPatch struct {
 	Price *float64 `json:"price,omitempty" example:"24.99"`
 }
 
-// rejectsNull reports whether a JSON null for the folded field name must be
-// rejected. A null patch field would otherwise decode like an omitted field.
-func (albumPatch) rejectsNull(foldedName string) bool {
-	switch foldedName {
-	case "TITLE", "ARTIST", "PRICE":
-		return true
-	default:
-		return false
-	}
-}
+// rejectsNulls marks PATCH bodies as rejecting explicit nulls, because a null
+// patch field would otherwise decode like an omitted field.
+func (albumPatch) rejectsNulls() {}
 
 type errorResponse struct {
 	Message string `json:"message"`

@@ -301,10 +301,11 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	return empty, false
 }
 
-// nullRejectingRequest is implemented by request types that reject explicit
-// JSON nulls, both for the whole body and for the fields it names.
+// nullRejectingRequest marks request types that reject explicit JSON nulls,
+// both for the whole body and for every top-level field. Unknown fields fail
+// decoding regardless, so no field list is needed.
 type nullRejectingRequest interface {
-	rejectsNull(foldedName string) bool
+	rejectsNulls()
 }
 
 // readJSONRequest reads the complete body and decodes exactly one JSON value
@@ -320,8 +321,8 @@ func readJSONRequest[T any](body io.Reader) (T, error) {
 	if !validJSONText(data) {
 		return request, errors.New("invalid JSON text")
 	}
-	nulls, _ := any(request).(nullRejectingRequest)
-	if err := scanTopLevelFields(data, nulls); err != nil {
+	_, rejectNulls := any(request).(nullRejectingRequest)
+	if err := scanTopLevelFields(data, rejectNulls); err != nil {
 		return request, err
 	}
 
@@ -367,14 +368,15 @@ func validJSONText(body []byte) bool {
 
 // scanTopLevelFields checks the top-level album fields in one pass before JSON
 // decoding can discard repeated names or treat nulls as omitted. Field matching
-// follows encoding/json's case folding. A nil nulls accepts every null.
-func scanTopLevelFields(body []byte, nulls nullRejectingRequest) error {
+// follows encoding/json's case folding. rejectNulls rejects a null body and
+// every null field value.
+func scanTopLevelFields(body []byte, rejectNulls bool) error {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	start, err := decoder.Token()
 	if err != nil {
 		return err
 	}
-	if start == nil && nulls != nil {
+	if start == nil && rejectNulls {
 		return errors.New("request body cannot be null")
 	}
 	if start != json.Delim('{') {
@@ -396,7 +398,7 @@ func scanTopLevelFields(body []byte, nulls nullRejectingRequest) error {
 		if err := decoder.Decode(&value); err != nil {
 			return err
 		}
-		if nulls != nil && string(value) == "null" && nulls.rejectsNull(name) {
+		if rejectNulls && string(value) == "null" {
 			return errors.New("field cannot be null")
 		}
 	}

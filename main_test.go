@@ -1232,6 +1232,7 @@ func TestPatchAlbumByIDRejectsInvalidRequests(t *testing.T) {
 		{name: "escaped Unicode alias null with valid update", path: "/albums/2", body: `{"arti\u017ft":null,"price":24.99}`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "null patch", path: "/albums/2", body: `null`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "spaced null field", path: "/albums/2", body: "{ \"title\" : null }", wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
+		{name: "null unknown field", path: "/albums/2", body: `{"genre":null}`, wantStatus: http.StatusBadRequest, wantMessage: "invalid request body"},
 		{name: "empty patch", path: "/albums/2", body: `{}`, wantStatus: http.StatusBadRequest, wantMessage: "at least one album field is required"},
 		{name: "blank title", path: "/albums/2", body: `{"title":" "}`, wantStatus: http.StatusBadRequest, wantMessage: "title is required"},
 		{name: "zero price", path: "/albums/2", body: `{"price":0}`, wantStatus: http.StatusBadRequest, wantMessage: "price must be greater than zero"},
