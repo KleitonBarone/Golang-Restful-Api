@@ -2,6 +2,22 @@
 
 ## Next
 
+- Partial album updates reject an explicit null for any top-level field
+  through a marker on the patch type, instead of a hard-coded list of folded
+  names that duplicates the patch type's JSON tags and must be kept in sync
+  with them. Unknown fields still fail decoding. Statuses and messages are
+  unchanged.
+
+- `HEAD /health` reuses the GET handler through the shared bodyless HEAD
+  writer, like album lookup and collection HEAD, so `getHealth` no longer
+  branches on the request method. Status, content type, and the empty body
+  are unchanged.
+
+- Next-page `Link` construction builds its query from a copy instead of
+  setting `offset` on the parsed query values held by the list query, so
+  writing pagination headers cannot change the validated request it
+  describes. Links and totals are unchanged.
+
 ## Completed
 
 - Album-list query parsing validates `artist` through one helper, like
