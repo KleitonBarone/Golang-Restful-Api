@@ -56,7 +56,7 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	// @Tags health
 	// @Success 200 "Service ready"
 	// @Router /health [head]
-	router.HEAD("/health", getHealth)
+	router.HEAD("/health", omitResponseBody, getHealth)
 	router.Match([]string{http.MethodGet, http.MethodHead}, "/health/", redirectTrailingSlash)
 	router.GET("/albums", handler.getAlbums)
 
@@ -165,9 +165,5 @@ func unescapePathParams(c *gin.Context) {
 // @Success 200 {object} healthResponse
 // @Router /health [get]
 func getHealth(c *gin.Context) {
-	if c.Request.Method == http.MethodHead {
-		respondHeadJSON(c)
-		return
-	}
 	c.JSON(http.StatusOK, healthResponse{Status: "ok"})
 }
