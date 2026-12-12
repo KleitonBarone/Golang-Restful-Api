@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestAlbumNextPageLink(t *testing.T) {
@@ -85,5 +87,20 @@ func TestFollowFilteredAlbumPageLinks(t *testing.T) {
 	}
 	if !slices.Equal(got, []album{albums[0], albums[2]}) {
 		t.Fatalf("following links lost or duplicated matching albums: %+v", got)
+	}
+}
+
+func TestAlbumPageHeadersLeaveQueryValuesUnchanged(t *testing.T) {
+	query, err := parseAlbumListQuery("limit=1&offset=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, _ := gin.CreateTestContext(httptest.NewRecorder())
+	setAlbumPageHeaders(context, query, 3)
+	if got := context.Writer.Header().Get("Link"); got != `</albums?limit=1&offset=2>; rel="next"` {
+		t.Fatalf("unexpected next-page link %q", got)
+	}
+	if got := query.values.Get("offset"); got != "1" {
+		t.Fatalf("writing headers changed the parsed offset to %q", got)
 	}
 }

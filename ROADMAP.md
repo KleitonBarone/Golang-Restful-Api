@@ -2,12 +2,12 @@
 
 ## Next
 
+## Completed
+
 - Next-page `Link` construction builds its query from a copy instead of
   setting `offset` on the parsed query values held by the list query, so
   writing pagination headers cannot change the validated request it
   describes. Links and totals are unchanged.
-
-## Completed
 
 - `HEAD /health` reuses the GET handler through the shared bodyless HEAD
   writer, like album lookup and collection HEAD, so `getHealth` no longer

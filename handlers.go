@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -143,12 +144,14 @@ func respondAlbumNotFound(c *gin.Context) {
 }
 
 // setAlbumPageHeaders uses the page's snapshot total and already validated query.
+// It builds the next-page link from a copy, leaving the query's values unchanged.
 func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 	c.Header("X-Total-Count", strconv.Itoa(total))
 	// Subtract before adding so even the largest accepted integers cannot overflow.
 	if query.limit > 0 && query.offset < total && query.limit < total-query.offset {
-		query.values.Set("offset", strconv.Itoa(query.offset+query.limit))
-		c.Header("Link", "</albums?"+query.values.Encode()+">; rel=\"next\"")
+		next := maps.Clone(query.values)
+		next.Set("offset", strconv.Itoa(query.offset+query.limit))
+		c.Header("Link", "</albums?"+next.Encode()+">; rel=\"next\"")
 	}
 }
 
