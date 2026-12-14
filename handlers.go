@@ -98,8 +98,8 @@ func parseAlbumListQuery(rawQuery string) (albumListQuery, error) {
 // queryArtist returns an empty string for an absent artist filter. A supplied
 // artist must be non-blank valid UTF-8.
 func queryArtist(values url.Values) (string, error) {
-	artist, err := singleQueryValue(values, "artist")
-	if err != nil || !values.Has("artist") {
+	artist, present, err := singleQueryValue(values, "artist")
+	if !present {
 		return "", err
 	}
 	if !utf8.ValidString(artist) || strings.TrimSpace(artist) == "" {
@@ -110,8 +110,8 @@ func queryArtist(values url.Values) (string, error) {
 
 // queryIntAtLeast returns zero for an absent parameter.
 func queryIntAtLeast(values url.Values, name string, minimum int, invalidMessage string) (int, error) {
-	raw, err := singleQueryValue(values, name)
-	if err != nil || !values.Has(name) {
+	raw, present, err := singleQueryValue(values, name)
+	if !present {
 		return 0, err
 	}
 	value, err := strconv.Atoi(raw)
@@ -121,13 +121,17 @@ func queryIntAtLeast(values url.Values, name string, minimum int, invalidMessage
 	return value, nil
 }
 
-// singleQueryValue returns an empty string for an absent parameter and
-// rejects repeated parameters.
-func singleQueryValue(values url.Values, name string) (string, error) {
-	if len(values[name]) > 1 {
-		return "", errors.New(name + " must be specified once")
+// singleQueryValue reports whether the parameter is present exactly once and
+// returns its value. A repeated parameter is not present and returns an error.
+func singleQueryValue(values url.Values, name string) (string, bool, error) {
+	switch supplied := values[name]; len(supplied) {
+	case 0:
+		return "", false, nil
+	case 1:
+		return supplied[0], true, nil
+	default:
+		return "", false, errors.New(name + " must be specified once")
 	}
-	return values.Get(name), nil
 }
 
 // respondHeadJSON completes a successful HEAD request with GET's status and
