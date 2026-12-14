@@ -2,13 +2,13 @@
 
 ## Next
 
+## Completed
+
 - JSON request decoding (`readJSONRequest`, `validJSONText`,
   `scanTopLevelFields`, `foldJSONFieldName`, and the null-rejection marker)
   lives in `json_request.go` beside its existing `json_request_test.go`, so
   `handlers.go` holds only HTTP handlers and their response helpers, as the
   repository instructions describe. Behavior is unchanged.
-
-## Completed
 
 - Album-list query parsing reads each parameter's value and presence through
   `singleQueryValue`, so `queryArtist` and `queryIntAtLeast` no longer each

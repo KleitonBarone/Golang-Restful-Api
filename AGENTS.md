@@ -12,9 +12,10 @@
 
 - `main.go` starts the service, while `router.go` composes the Gin router and
   documentation endpoints.
-- `handlers.go` contains HTTP handlers, `storage.go` defines the `albumStore`
-  abstraction and its synchronized in-memory implementation, and `album.go`
-  defines the API model and validation.
+- `handlers.go` contains HTTP handlers, `json_request.go` reads and strictly
+  decodes JSON request bodies without HTTP concerns, `storage.go` defines the
+  `albumStore` abstraction and its synchronized in-memory implementation, and
+  `album.go` defines the API model and validation.
 - `main_test.go` contains route-level tests using `httptest`.
 - `docs/` contains generated Swagger output and the embedded Scalar UI.
 - Tests should construct the in-memory store explicitly when they need to inspect
