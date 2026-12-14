@@ -2,6 +2,17 @@
 
 ## Next
 
+- Album-list query parsing reads each parameter's value and presence through
+  `singleQueryValue`, so `queryArtist` and `queryIntAtLeast` no longer each
+  repeat a combined `err != nil || !values.Has(name)` check after the helper
+  already inspected the parameter. Messages and their order are unchanged.
+
+- JSON request decoding (`readJSONRequest`, `validJSONText`,
+  `scanTopLevelFields`, `foldJSONFieldName`, and the null-rejection marker)
+  lives in `json_request.go` beside its existing `json_request_test.go`, so
+  `handlers.go` holds only HTTP handlers and their response helpers, as the
+  repository instructions describe. Behavior is unchanged.
+
 ## Completed
 
 - Next-page `Link` construction builds its query from a copy instead of
