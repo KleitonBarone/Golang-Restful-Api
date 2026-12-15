@@ -34,7 +34,7 @@ type albumHandler struct {
 func (h albumHandler) getAlbums(c *gin.Context) {
 	query, err := parseAlbumListQuery(c.Request.URL.RawQuery)
 	if err != nil {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
+		respondError(c, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -133,10 +133,15 @@ func respondHeadJSON(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
+// respondError writes a client-facing message in the shared error shape.
+func respondError(c *gin.Context, status int, message string) {
+	c.IndentedJSON(status, errorResponse{Message: message})
+}
+
 // respondAlbumNotFound is the shared 404 for lookup, replacement, partial
 // update, and deletion of a missing album.
 func respondAlbumNotFound(c *gin.Context) {
-	c.IndentedJSON(http.StatusNotFound, errorResponse{Message: "album not found"})
+	respondError(c, http.StatusNotFound, "album not found")
 }
 
 // setAlbumPageHeaders uses the page's snapshot total and already validated query.
@@ -179,7 +184,7 @@ func (h albumHandler) postAlbums(c *gin.Context) {
 	}
 
 	if !h.store.create(newAlbum) {
-		c.IndentedJSON(http.StatusConflict, errorResponse{Message: "album id already exists"})
+		respondError(c, http.StatusConflict, "album id already exists")
 		return
 	}
 	c.Header("Location", "/albums/"+url.PathEscape(newAlbum.ID))
@@ -233,7 +238,7 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 		return
 	}
 	if updatedAlbum.ID != c.Param("id") {
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "album id must match path id"})
+		respondError(c, http.StatusBadRequest, "album id must match path id")
 		return
 	}
 
@@ -284,7 +289,7 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	var empty T
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/json" {
-		c.IndentedJSON(http.StatusUnsupportedMediaType, errorResponse{Message: "content type must be application/json"})
+		respondError(c, http.StatusUnsupportedMediaType, "content type must be application/json")
 		return empty, false
 	}
 
@@ -292,15 +297,15 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	var maxBytesError *http.MaxBytesError
 	switch {
 	case errors.As(err, &maxBytesError):
-		c.IndentedJSON(http.StatusRequestEntityTooLarge, errorResponse{Message: "request body too large"})
+		respondError(c, http.StatusRequestEntityTooLarge, "request body too large")
 	case err != nil:
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: "invalid request body"})
+		respondError(c, http.StatusBadRequest, "invalid request body")
 	default:
 		err := validate(request)
 		if err == nil {
 			return request, true
 		}
-		c.IndentedJSON(http.StatusBadRequest, errorResponse{Message: err.Error()})
+		respondError(c, http.StatusBadRequest, err.Error())
 	}
 	return empty, false
 }

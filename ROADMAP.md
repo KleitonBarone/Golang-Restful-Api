@@ -2,12 +2,12 @@
 
 ## Next
 
-1. Album handlers write client errors through one helper that takes the status
-   and message, replacing nine repeated `IndentedJSON(..., errorResponse{...})`
-   constructions in `handlers.go`, including the shared not-found response.
-   Statuses and bodies are unchanged.
-
 ## Completed
+
+- Album handlers write client errors through one helper that takes the status
+  and message, replacing nine repeated `IndentedJSON(..., errorResponse{...})`
+  constructions in `handlers.go`, including the shared not-found response.
+  Statuses and bodies are unchanged.
 
 - Next-page `Link` headers are built from the validated artist, limit, and
   offset instead of a retained copy of the raw parsed query, so the list query
