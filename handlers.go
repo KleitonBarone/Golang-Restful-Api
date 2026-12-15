@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -60,8 +59,6 @@ func (h albumHandler) getAlbums(c *gin.Context) {
 
 // albumListQuery holds validated GET and HEAD /albums query parameters.
 type albumListQuery struct {
-	// values keeps the parsed query so next-page links preserve the request's parameters.
-	values url.Values
 	albumPage
 	// includeMetadata reports whether artist, limit, or offset was supplied,
 	// which adds X-Total-Count and next-page links to the response.
@@ -76,7 +73,6 @@ func parseAlbumListQuery(rawQuery string) (albumListQuery, error) {
 		return albumListQuery{}, errors.New("invalid query string")
 	}
 	query := albumListQuery{
-		values:          values,
 		includeMetadata: values.Has("limit") || values.Has("offset") || values.Has("artist"),
 	}
 	if query.limit, err = queryIntAtLeast(values, "limit", 1, "limit must be a positive integer"); err != nil {
@@ -144,13 +140,18 @@ func respondAlbumNotFound(c *gin.Context) {
 }
 
 // setAlbumPageHeaders uses the page's snapshot total and already validated query.
-// It builds the next-page link from a copy, leaving the query's values unchanged.
+// The next-page link carries only the validated artist, limit, and offset.
 func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 	c.Header("X-Total-Count", strconv.Itoa(total))
 	// Subtract before adding so even the largest accepted integers cannot overflow.
 	if query.limit > 0 && query.offset < total && query.limit < total-query.offset {
-		next := maps.Clone(query.values)
-		next.Set("offset", strconv.Itoa(query.offset+query.limit))
+		next := url.Values{
+			"limit":  {strconv.Itoa(query.limit)},
+			"offset": {strconv.Itoa(query.offset + query.limit)},
+		}
+		if query.artist != "" {
+			next.Set("artist", query.artist)
+		}
 		c.Header("Link", "</albums?"+next.Encode()+">; rel=\"next\"")
 	}
 }

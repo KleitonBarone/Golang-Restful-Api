@@ -26,7 +26,6 @@ func TestParseAlbumListQueryValues(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseAlbumListQuery(%q) returned error: %v", scenario.rawQuery, err)
 			}
-			got.values = nil // Raw values are only retained for link building.
 			if !reflect.DeepEqual(got, scenario.want) {
 				t.Fatalf("parseAlbumListQuery(%q) = %+v, want %+v", scenario.rawQuery, got, scenario.want)
 			}
