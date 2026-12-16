@@ -42,10 +42,10 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	router.Use(unescapePathParams)
 	router.HandleMethodNotAllowed = true
 	router.NoRoute(func(c *gin.Context) {
-		c.JSON(http.StatusNotFound, errorResponse{Message: "route not found"})
+		respondError(c, http.StatusNotFound, "route not found")
 	})
 	router.NoMethod(func(c *gin.Context) {
-		c.JSON(http.StatusMethodNotAllowed, errorResponse{Message: "method not allowed"})
+		respondError(c, http.StatusMethodNotAllowed, "method not allowed")
 	})
 	handler := albumHandler{store: store}
 
@@ -150,7 +150,8 @@ func unescapePathParams(c *gin.Context) {
 	for i := range c.Params {
 		value, err := url.PathUnescape(c.Params[i].Value)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, errorResponse{Message: "invalid request path"})
+			respondError(c, http.StatusBadRequest, "invalid request path")
+			c.Abort()
 			return
 		}
 		c.Params[i].Value = value
