@@ -2,6 +2,16 @@
 
 ## Next
 
+- Router fallbacks and path-parameter errors write the shared error shape
+  through `respondError`, instead of three direct `errorResponse`
+  constructions in `router.go` that bypass the helper the album handlers
+  use. Statuses and messages are unchanged.
+
+- Route-level tests send JSON request bodies and read error messages through
+  shared test helpers, replacing the repeated request, `Content-Type`,
+  recorder, and `errorResponse` decoding steps in `main_test.go` and
+  `path_params_test.go`. Coverage and assertions are unchanged.
+
 ## Completed
 
 - Album handlers write client errors through one helper that takes the status
