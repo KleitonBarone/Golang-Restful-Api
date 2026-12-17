@@ -28,6 +28,27 @@ func testRouter(t *testing.T) *gin.Engine {
 	return setupRouterWithStore(newAlbumStore(seedAlbums()))
 }
 
+// serveJSON sends body to handler as an application/json request and returns
+// the recorded response.
+func serveJSON(handler http.Handler, method, target, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, target, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	return response
+}
+
+// errorMessage decodes the API's shared error shape from response and returns
+// its message, failing the test when the body is not that shape.
+func errorMessage(t *testing.T, response *httptest.ResponseRecorder) string {
+	t.Helper()
+	var got errorResponse
+	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode error response: %v", err)
+	}
+	return got.Message
+}
+
 func TestOpenAPIUsesServingOrigin(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "https://albums.example:9090/swagger/doc.json", nil)
 	response := httptest.NewRecorder()
@@ -439,12 +460,8 @@ func TestRouterReturnsJSONForRoutingErrors(t *testing.T) {
 			if got := response.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
 				t.Fatalf("expected JSON content type, got %q", got)
 			}
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, got.Message)
+			if got := errorMessage(t, response); got != tt.wantMessage {
+				t.Fatalf("expected message %q, got %q", tt.wantMessage, got)
 			}
 		})
 	}
@@ -644,12 +661,8 @@ func TestGetAlbumsRejectsInvalidPagination(t *testing.T) {
 			if response.Code != http.StatusBadRequest {
 				t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
 			}
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, got.Message)
+			if got := errorMessage(t, response); got != tt.wantMessage {
+				t.Fatalf("expected message %q, got %q", tt.wantMessage, got)
 			}
 		})
 	}
@@ -687,24 +700,15 @@ func TestGetAlbumByIDNotFound(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.Code)
 	}
 
-	var got map[string]string
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got["message"] != "album not found" {
-		t.Fatalf("expected not-found message, got %#v", got)
+	if got := errorMessage(t, response); got != "album not found" {
+		t.Fatalf("expected not-found message, got %q", got)
 	}
 }
 
 func TestPostAlbums(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	body := []byte(`{"id":"4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`)
-	request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewReader(body))
-	request.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(response, request)
+	response := serveJSON(router, http.MethodPost, "/albums", `{"id":"4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`)
 
 	if response.Code != http.StatusCreated {
 		t.Fatalf("expected status %d, got %d", http.StatusCreated, response.Code)
@@ -720,15 +724,7 @@ func TestPostAlbums(t *testing.T) {
 func TestPostAlbumsLocationSupportsEscapedPathSeparator(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	router := setupRouterWithStore(store)
-	createResponse := httptest.NewRecorder()
-	createRequest := httptest.NewRequest(
-		http.MethodPost,
-		"/albums",
-		bytes.NewBufferString(`{"id":"catalog/4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`),
-	)
-	createRequest.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(createResponse, createRequest)
+	createResponse := serveJSON(router, http.MethodPost, "/albums", `{"id":"catalog/4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`)
 
 	if createResponse.Code != http.StatusCreated {
 		t.Fatalf("expected create status %d, got %d", http.StatusCreated, createResponse.Code)
@@ -773,10 +769,7 @@ func TestAlbumTrailingSlashRedirectPreservesID(t *testing.T) {
 				}
 				canonical := "/albums/" + url.PathEscape(id)
 				query := "?source=a%2Fb&label=x+y"
-				request := httptest.NewRequest(method, canonical+"/"+query, bytes.NewBufferString(body))
-				request.Header.Set("Content-Type", "application/json")
-				response := httptest.NewRecorder()
-				router.ServeHTTP(response, request)
+				response := serveJSON(router, method, canonical+"/"+query, body)
 
 				wantStatus := http.StatusTemporaryRedirect
 				if method == http.MethodGet {
@@ -793,10 +786,7 @@ func TestAlbumTrailingSlashRedirectPreservesID(t *testing.T) {
 					t.Fatalf("redirect changed album: %#v, found %v", got, ok)
 				}
 
-				followed := httptest.NewRecorder()
-				followRequest := httptest.NewRequest(method, location, bytes.NewBufferString(body))
-				followRequest.Header.Set("Content-Type", "application/json")
-				router.ServeHTTP(followed, followRequest)
+				followed := serveJSON(router, method, location, body)
 				if method == http.MethodDelete {
 					if followed.Code != http.StatusNoContent {
 						t.Fatalf("expected delete status 204, got %d: %s", followed.Code, followed.Body.String())
@@ -868,12 +858,8 @@ func TestAlbumMutationsRejectNonJSONContentType(t *testing.T) {
 				t.Fatalf("unsupported media type changed albums from %#v to %#v", before, after)
 			}
 
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != "content type must be application/json" {
-				t.Fatalf("expected unsupported-media-type message, got %q", got.Message)
+			if got := errorMessage(t, response); got != "content type must be application/json" {
+				t.Fatalf("expected unsupported-media-type message, got %q", got)
 			}
 		})
 	}
@@ -883,15 +869,7 @@ func TestPostAlbumsRejectsDuplicateID(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	before := allStoredAlbums(store)
 	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/albums",
-		bytes.NewBufferString(`{"id":"2","title":"Duplicate","artist":"Another Artist","price":10}`),
-	)
-	request.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(response, request)
+	response := serveJSON(router, http.MethodPost, "/albums", `{"id":"2","title":"Duplicate","artist":"Another Artist","price":10}`)
 
 	if response.Code != http.StatusConflict {
 		t.Fatalf("expected status %d, got %d", http.StatusConflict, response.Code)
@@ -900,12 +878,8 @@ func TestPostAlbumsRejectsDuplicateID(t *testing.T) {
 		t.Fatalf("duplicate create changed albums from %#v to %#v", before, after)
 	}
 
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "album id already exists" {
-		t.Fatalf("expected duplicate-id message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "album id already exists" {
+		t.Fatalf("expected duplicate-id message, got %q", got)
 	}
 }
 
@@ -923,15 +897,7 @@ func TestPostAlbumsCreatesDuplicateIDOnlyOnceConcurrently(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(
-				http.MethodPost,
-				"/albums",
-				bytes.NewBufferString(`{"id":"shared","title":"Concurrent","artist":"Test Artist","price":10}`),
-			)
-			request.Header.Set("Content-Type", "application/json")
-
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPost, "/albums", `{"id":"shared","title":"Concurrent","artist":"Test Artist","price":10}`)
 
 			switch response.Code {
 			case http.StatusCreated:
@@ -964,11 +930,7 @@ func TestPostAlbumsRejectsMalformedJSON(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	before := len(allStoredAlbums(store))
 	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewBufferString(`{"id":`))
-	request.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(response, request)
+	response := serveJSON(router, http.MethodPost, "/albums", `{"id":`)
 
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
@@ -977,12 +939,8 @@ func TestPostAlbumsRejectsMalformedJSON(t *testing.T) {
 		t.Fatalf("malformed request changed album count from %d to %d", before, got)
 	}
 
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "invalid request body" {
-		t.Fatalf("expected invalid-body message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "invalid request body" {
+		t.Fatalf("expected invalid-body message, got %q", got)
 	}
 }
 
@@ -992,21 +950,13 @@ func TestPostAlbumsRejectsInvalidUTF8(t *testing.T) {
 	body := []byte(`{"id":"4","title":"`)
 	body = append(body, 0xff)
 	body = append(body, []byte(`","artist":"Miles Davis","price":29.99}`)...)
-	request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewReader(body))
-	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-
-	setupRouterWithStore(store).ServeHTTP(response, request)
+	response := serveJSON(setupRouterWithStore(store), http.MethodPost, "/albums", string(body))
 
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
 	}
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "invalid request body" {
-		t.Fatalf("expected invalid-body message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "invalid request body" {
+		t.Fatalf("expected invalid-body message, got %q", got)
 	}
 	if after := allStoredAlbums(store); fmt.Sprint(after) != fmt.Sprint(before) {
 		t.Fatalf("invalid UTF-8 changed albums from %#v to %#v", before, after)
@@ -1032,21 +982,13 @@ func TestAlbumMutationsRejectDuplicateFields(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newAlbumStore(seedAlbums())
 			before := allStoredAlbums(store)
-			request := httptest.NewRequest(tt.method, tt.path, bytes.NewBufferString(tt.body))
-			request.Header.Set("Content-Type", "application/json")
-			response := httptest.NewRecorder()
-
-			setupRouterWithStore(store).ServeHTTP(response, request)
+			response := serveJSON(setupRouterWithStore(store), tt.method, tt.path, tt.body)
 
 			if response.Code != http.StatusBadRequest {
 				t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
 			}
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != "invalid request body" {
-				t.Fatalf("expected invalid-body message, got %q", got.Message)
+			if got := errorMessage(t, response); got != "invalid request body" {
+				t.Fatalf("expected invalid-body message, got %q", got)
 			}
 			if after := allStoredAlbums(store); fmt.Sprint(after) != fmt.Sprint(before) {
 				t.Fatalf("duplicate fields changed albums from %#v to %#v", before, after)
@@ -1058,15 +1000,8 @@ func TestAlbumMutationsRejectDuplicateFields(t *testing.T) {
 func TestPostAlbumsRejectsOversizedBody(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	before := allStoredAlbums(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/albums",
-		bytes.NewBufferString(fmt.Sprintf(`{"id":"4","title":"%s","artist":"Miles Davis","price":29.99}`, string(bytes.Repeat([]byte("x"), int(maxAlbumRequestBodyBytes))))),
-	)
-	request.Header.Set("Content-Type", "application/json")
-
-	setupRouterWithStore(store).ServeHTTP(response, request)
+	body := fmt.Sprintf(`{"id":"4","title":"%s","artist":"Miles Davis","price":29.99}`, strings.Repeat("x", int(maxAlbumRequestBodyBytes)))
+	response := serveJSON(setupRouterWithStore(store), http.MethodPost, "/albums", body)
 
 	if response.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("expected status %d, got %d", http.StatusRequestEntityTooLarge, response.Code)
@@ -1075,12 +1010,8 @@ func TestPostAlbumsRejectsOversizedBody(t *testing.T) {
 		t.Fatalf("oversized request changed albums from %#v to %#v", before, after)
 	}
 
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "request body too large" {
-		t.Fatalf("expected oversized-body message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "request body too large" {
+		t.Fatalf("expected oversized-body message, got %q", got)
 	}
 }
 
@@ -1091,11 +1022,7 @@ func TestPostAlbumsRejectsOversizedTrailingData(t *testing.T) {
 		[]byte(`{"id":"4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`),
 		bytes.Repeat([]byte(" "), int(maxAlbumRequestBodyBytes))...,
 	)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewReader(body))
-	request.Header.Set("Content-Type", "application/json")
-
-	setupRouterWithStore(store).ServeHTTP(response, request)
+	response := serveJSON(setupRouterWithStore(store), http.MethodPost, "/albums", string(body))
 
 	if response.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("expected status %d, got %d", http.StatusRequestEntityTooLarge, response.Code)
@@ -1104,12 +1031,8 @@ func TestPostAlbumsRejectsOversizedTrailingData(t *testing.T) {
 		t.Fatalf("oversized request changed albums from %#v to %#v", before, after)
 	}
 
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "request body too large" {
-		t.Fatalf("expected oversized-body message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "request body too large" {
+		t.Fatalf("expected oversized-body message, got %q", got)
 	}
 }
 
@@ -1134,11 +1057,7 @@ func TestPostAlbumsValidatesRequest(t *testing.T) {
 			store := newAlbumStore(seedAlbums())
 			before := len(allStoredAlbums(store))
 			router := setupRouterWithStore(store)
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewBufferString(tt.body))
-			request.Header.Set("Content-Type", "application/json")
-
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPost, "/albums", tt.body)
 
 			if response.Code != http.StatusBadRequest {
 				t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
@@ -1147,12 +1066,8 @@ func TestPostAlbumsValidatesRequest(t *testing.T) {
 				t.Fatalf("invalid request changed album count from %d to %d", before, got)
 			}
 
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, got.Message)
+			if got := errorMessage(t, response); got != tt.wantMessage {
+				t.Fatalf("expected message %q, got %q", tt.wantMessage, got)
 			}
 		})
 	}
@@ -1161,15 +1076,7 @@ func TestPostAlbumsValidatesRequest(t *testing.T) {
 func TestPutAlbumByID(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPut,
-		"/albums/2",
-		bytes.NewBufferString(`{"id":"2","title":"Night Lights","artist":"Gerry Mulligan","price":24.99}`),
-	)
-	request.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(response, request)
+	response := serveJSON(router, http.MethodPut, "/albums/2", `{"id":"2","title":"Night Lights","artist":"Gerry Mulligan","price":24.99}`)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -1184,15 +1091,7 @@ func TestPutAlbumByID(t *testing.T) {
 func TestPatchAlbumByIDPreservesUnchangedFields(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPatch,
-		"/albums/2",
-		bytes.NewBufferString(`{"title":"Night Lights","price":24.99}`),
-	)
-	request.Header.Set("Content-Type", "application/json")
-
-	router.ServeHTTP(response, request)
+	response := serveJSON(router, http.MethodPatch, "/albums/2", `{"title":"Night Lights","price":24.99}`)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -1243,21 +1142,13 @@ func TestPatchAlbumByIDRejectsInvalidRequests(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newAlbumStore(seedAlbums())
 			before := allStoredAlbums(store)
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodPatch, tt.path, bytes.NewBufferString(tt.body))
-			request.Header.Set("Content-Type", "application/json")
-
-			setupRouterWithStore(store).ServeHTTP(response, request)
+			response := serveJSON(setupRouterWithStore(store), http.MethodPatch, tt.path, tt.body)
 
 			if response.Code != tt.wantStatus {
 				t.Fatalf("expected status %d, got %d", tt.wantStatus, response.Code)
 			}
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, got.Message)
+			if got := errorMessage(t, response); got != tt.wantMessage {
+				t.Fatalf("expected message %q, got %q", tt.wantMessage, got)
 			}
 			if after := allStoredAlbums(store); fmt.Sprint(after) != fmt.Sprint(before) {
 				t.Fatalf("failed patch changed albums from %#v to %#v", before, after)
@@ -1287,21 +1178,13 @@ func TestPutAlbumByIDRejectsInvalidRequests(t *testing.T) {
 			store := newAlbumStore(seedAlbums())
 			before := allStoredAlbums(store)
 			router := setupRouterWithStore(store)
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodPut, tt.path, bytes.NewBufferString(tt.body))
-			request.Header.Set("Content-Type", "application/json")
-
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPut, tt.path, tt.body)
 
 			if response.Code != tt.wantStatus {
 				t.Fatalf("expected status %d, got %d", tt.wantStatus, response.Code)
 			}
-			var got errorResponse
-			if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if got.Message != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, got.Message)
+			if got := errorMessage(t, response); got != tt.wantMessage {
+				t.Fatalf("expected message %q, got %q", tt.wantMessage, got)
 			}
 			if after := allStoredAlbums(store); fmt.Sprint(after) != fmt.Sprint(before) {
 				t.Fatalf("failed update changed albums from %#v to %#v", before, after)
@@ -1313,15 +1196,8 @@ func TestPutAlbumByIDRejectsInvalidRequests(t *testing.T) {
 func TestPutAlbumByIDRejectsOversizedBody(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	before := allStoredAlbums(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPut,
-		"/albums/2",
-		bytes.NewBufferString(fmt.Sprintf(`{"id":"2","title":"%s","artist":"Gerry Mulligan","price":24.99}`, string(bytes.Repeat([]byte("x"), int(maxAlbumRequestBodyBytes))))),
-	)
-	request.Header.Set("Content-Type", "application/json")
-
-	setupRouterWithStore(store).ServeHTTP(response, request)
+	body := fmt.Sprintf(`{"id":"2","title":"%s","artist":"Gerry Mulligan","price":24.99}`, strings.Repeat("x", int(maxAlbumRequestBodyBytes)))
+	response := serveJSON(setupRouterWithStore(store), http.MethodPut, "/albums/2", body)
 
 	if response.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("expected status %d, got %d", http.StatusRequestEntityTooLarge, response.Code)
@@ -1330,12 +1206,8 @@ func TestPutAlbumByIDRejectsOversizedBody(t *testing.T) {
 		t.Fatalf("oversized request changed albums from %#v to %#v", before, after)
 	}
 
-	var got errorResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if got.Message != "request body too large" {
-		t.Fatalf("expected oversized-body message, got %q", got.Message)
+	if got := errorMessage(t, response); got != "request body too large" {
+		t.Fatalf("expected oversized-body message, got %q", got)
 	}
 }
 
@@ -1394,11 +1266,7 @@ func TestAlbumRoutesHandleConcurrentRequests(t *testing.T) {
 				i,
 				i,
 			)
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewBufferString(body))
-			request.Header.Set("Content-Type", "application/json")
-
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPost, "/albums", body)
 			if response.Code != http.StatusCreated {
 				errs <- fmt.Errorf("POST %d: expected status %d, got %d", i, http.StatusCreated, response.Code)
 			}
@@ -1433,14 +1301,7 @@ func TestRoutersUseIndependentStores(t *testing.T) {
 	secondStore := newAlbumStore(seedAlbums())
 	secondRouter := setupRouterWithStore(secondStore)
 
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/albums",
-		bytes.NewBufferString(`{"id":"4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`),
-	)
-	request.Header.Set("Content-Type", "application/json")
-	firstRouter.ServeHTTP(response, request)
+	response := serveJSON(firstRouter, http.MethodPost, "/albums", `{"id":"4","title":"Kind of Blue","artist":"Miles Davis","price":29.99}`)
 
 	if response.Code != http.StatusCreated {
 		t.Fatalf("expected status %d, got %d", http.StatusCreated, response.Code)
@@ -1450,8 +1311,7 @@ func TestRoutersUseIndependentStores(t *testing.T) {
 	}
 
 	response = httptest.NewRecorder()
-	request = httptest.NewRequest(http.MethodGet, "/albums", nil)
-	secondRouter.ServeHTTP(response, request)
+	secondRouter.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/albums", nil))
 
 	var got []album
 	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {

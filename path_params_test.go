@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -22,10 +21,7 @@ func TestCanonicalAlbumURLsPreservePlusSigns(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewReader(body))
-			request.Header.Set("Content-Type", "application/json")
-			response := httptest.NewRecorder()
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPost, "/albums", string(body))
 			if response.Code != http.StatusCreated {
 				t.Fatalf("create returned %d: %s", response.Code, response.Body)
 			}
@@ -51,10 +47,7 @@ func TestCanonicalAlbumURLsPreservePlusSigns(t *testing.T) {
 				{method: http.MethodPatch, body: []byte(`{"title":"Patched"}`), status: http.StatusOK, title: "Patched"},
 				{method: http.MethodDelete, status: http.StatusNoContent},
 			} {
-				request := httptest.NewRequest(step.method, location, bytes.NewReader(step.body))
-				request.Header.Set("Content-Type", "application/json")
-				response := httptest.NewRecorder()
-				router.ServeHTTP(response, request)
+				response := serveJSON(router, step.method, location, string(step.body))
 				if response.Code != step.status {
 					t.Fatalf("%s returned %d: %s", step.method, response.Code, response.Body)
 				}
@@ -94,16 +87,12 @@ func TestAlbumMutationsRejectDotOnlyIDs(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				request := httptest.NewRequest(method, path, bytes.NewReader(body))
-				request.Header.Set("Content-Type", "application/json")
-				response := httptest.NewRecorder()
-				setupRouterWithStore(store).ServeHTTP(response, request)
+				response := serveJSON(setupRouterWithStore(store), method, path, string(body))
 				if response.Code != http.StatusBadRequest {
 					t.Fatalf("expected status 400, got %d: %s", response.Code, response.Body)
 				}
-				var got errorResponse
-				if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil || got.Message != "id must not be . or .." {
-					t.Fatalf("expected dot-only ID error, got %s, error %v", response.Body, err)
+				if got := errorMessage(t, response); got != "id must not be . or .." {
+					t.Fatalf("expected dot-only ID error, got %q", got)
 				}
 				if response.Header().Get("Location") != "" {
 					t.Fatal("invalid ID returned a Location header")
@@ -126,10 +115,7 @@ func TestCanonicalAlbumURLsPreserveIDsContainingDots(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			request := httptest.NewRequest(http.MethodPost, "/albums", bytes.NewReader(body))
-			request.Header.Set("Content-Type", "application/json")
-			response := httptest.NewRecorder()
-			router.ServeHTTP(response, request)
+			response := serveJSON(router, http.MethodPost, "/albums", string(body))
 			if response.Code != http.StatusCreated {
 				t.Fatalf("create returned %d: %s", response.Code, response.Body)
 			}
