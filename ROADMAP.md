@@ -2,6 +2,21 @@
 
 ## Next
 
+- HTTP server lifecycle tests (`listenAddress`, `newHTTPServer` limits,
+  bound-address logging, graceful drain, and forced close) live in their own
+  test file beside `main.go`, so `main_test.go` holds the route-level tests
+  the repository instructions describe. Coverage and assertions are unchanged.
+
+- Route-level tests send bodyless requests through one shared test helper,
+  like `serveJSON`, replacing the repeated `httptest.NewRequest`,
+  `httptest.NewRecorder`, and `ServeHTTP` steps in `main_test.go`. Coverage
+  and assertions are unchanged.
+
+- The test suite drops the check that router construction leaves Gin's
+  process-wide `EnableDecoderDisallowUnknownFields` unchanged. Request bodies
+  are decoded by `readJSONRequest` without Gin binding, so nothing in the
+  service reads or writes that setting. Route behavior is unchanged.
+
 ## Completed
 
 - Route-level tests send JSON request bodies and read error messages through
