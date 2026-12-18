@@ -16,7 +16,9 @@
   decodes JSON request bodies without HTTP concerns, `storage.go` defines the
   `albumStore` abstraction and its synchronized in-memory implementation, and
   `album.go` defines the API model and validation.
-- `main_test.go` contains route-level tests using `httptest`.
+- `main_test.go` contains route-level tests using `httptest`, while
+  `http_server_test.go` covers the listen address, server limits, and
+  shutdown behavior defined in `main.go`.
 - `docs/` contains generated Swagger output and the embedded Scalar UI.
 - Tests should construct the in-memory store explicitly when they need to inspect
   handler state, or provide a small `albumStore` test implementation when they

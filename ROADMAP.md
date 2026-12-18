@@ -2,11 +2,6 @@
 
 ## Next
 
-- HTTP server lifecycle tests (`listenAddress`, `newHTTPServer` limits,
-  bound-address logging, graceful drain, and forced close) live in their own
-  test file beside `main.go`, so `main_test.go` holds the route-level tests
-  the repository instructions describe. Coverage and assertions are unchanged.
-
 - Route-level tests send bodyless requests through one shared test helper,
   like `serveJSON`, replacing the repeated `httptest.NewRequest`,
   `httptest.NewRecorder`, and `ServeHTTP` steps in `main_test.go`. Coverage
@@ -18,6 +13,12 @@
   service reads or writes that setting. Route behavior is unchanged.
 
 ## Completed
+
+- HTTP server lifecycle tests (`listenAddress`, `newHTTPServer` limits,
+  bound-address logging, graceful drain, and forced close) live in
+  `http_server_test.go` beside `main.go`, so `main_test.go` holds the
+  route-level tests the repository instructions describe. Coverage and
+  assertions are unchanged.
 
 - Route-level tests send JSON request bodies and read error messages through
   shared test helpers, replacing the repeated request, `Content-Type`,
