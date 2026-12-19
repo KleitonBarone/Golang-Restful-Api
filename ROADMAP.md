@@ -2,12 +2,12 @@
 
 ## Next
 
+## Completed
+
 - The test suite drops the check that router construction leaves Gin's
   process-wide `EnableDecoderDisallowUnknownFields` unchanged. Request bodies
   are decoded by `readJSONRequest` without Gin binding, so nothing in the
   service reads or writes that setting. Route behavior is unchanged.
-
-## Completed
 
 - Route-level tests in `main_test.go` send bodyless requests through one
   shared `serve` helper beside `serveJSON`, replacing the repeated

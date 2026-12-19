@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 )
 
 func testRouter(t *testing.T) *gin.Engine {
@@ -185,18 +184,6 @@ func TestHeadDocs(t *testing.T) {
 	}
 	if head.Body.Len() != 0 {
 		t.Errorf("expected no response body, got %q", head.Body.String())
-	}
-}
-
-func TestRouterDoesNotChangeGinJSONDecoderSetting(t *testing.T) {
-	previous := binding.EnableDecoderDisallowUnknownFields
-	t.Cleanup(func() { binding.EnableDecoderDisallowUnknownFields = previous })
-	binding.EnableDecoderDisallowUnknownFields = false
-
-	setupRouterWithStore(newAlbumStore(seedAlbums()))
-
-	if binding.EnableDecoderDisallowUnknownFields {
-		t.Fatal("router setup changed Gin's process-wide JSON decoder setting")
 	}
 }
 
