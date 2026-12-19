@@ -22,6 +22,13 @@ func testRouter(t *testing.T) *gin.Engine {
 	return setupRouterWithStore(newAlbumStore(seedAlbums()))
 }
 
+// serve sends a bodyless request to handler and returns the recorded response.
+func serve(handler http.Handler, method, target string) *httptest.ResponseRecorder {
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(method, target, nil))
+	return response
+}
+
 // serveJSON sends body to handler as an application/json request and returns
 // the recorded response.
 func serveJSON(handler http.Handler, method, target, body string) *httptest.ResponseRecorder {
@@ -44,9 +51,7 @@ func errorMessage(t *testing.T, response *httptest.ResponseRecorder) string {
 }
 
 func TestOpenAPIUsesServingOrigin(t *testing.T) {
-	request := httptest.NewRequest(http.MethodGet, "https://albums.example:9090/swagger/doc.json", nil)
-	response := httptest.NewRecorder()
-	testRouter(t).ServeHTTP(response, request)
+	response := serve(testRouter(t), http.MethodGet, "https://albums.example:9090/swagger/doc.json")
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d: %s", response.Code, response.Body.String())
 	}
@@ -82,8 +87,7 @@ func TestHeadOpenAPIDocument(t *testing.T) {
 	router := testRouter(t)
 	for _, path := range []string{"/swagger/doc.json", "/swagger/doc.json?source=uptime"} {
 		t.Run(path, func(t *testing.T) {
-			get := httptest.NewRecorder()
-			router.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
+			get := serve(router, http.MethodGet, path)
 			if get.Code != http.StatusOK || !json.Valid(get.Body.Bytes()) {
 				t.Fatalf("expected GET to serve the OpenAPI document, got status %d: %s", get.Code, get.Body.String())
 			}
@@ -116,8 +120,7 @@ func TestConditionalDocumentation(t *testing.T) {
 	} {
 		t.Run(document.path, func(t *testing.T) {
 			router := testRouter(t)
-			get := httptest.NewRecorder()
-			router.ServeHTTP(get, httptest.NewRequest(http.MethodGet, document.path, nil))
+			get := serve(router, http.MethodGet, document.path)
 			etag := get.Header().Get("ETag")
 			if len(etag) < 2 || !strings.HasPrefix(etag, `"`) || !strings.HasSuffix(etag, `"`) {
 				t.Fatalf("expected a strong quoted ETag, got %q", etag)
@@ -169,13 +172,11 @@ func TestConditionalDocumentation(t *testing.T) {
 
 func TestHeadDocs(t *testing.T) {
 	router := testRouter(t)
-	get := httptest.NewRecorder()
-	router.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/docs", nil))
+	get := serve(router, http.MethodGet, "/docs")
 	if get.Code != http.StatusOK || !bytes.Equal(get.Body.Bytes(), scalarHTML) {
 		t.Fatalf("expected GET to serve the documentation page, got status %d: %s", get.Code, get.Body.String())
 	}
-	head := httptest.NewRecorder()
-	router.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/docs", nil))
+	head := serve(router, http.MethodHead, "/docs")
 	if head.Code != get.Code {
 		t.Errorf("expected GET status %d, got %d", get.Code, head.Code)
 	}
@@ -200,11 +201,7 @@ func TestRouterDoesNotChangeGinJSONDecoderSetting(t *testing.T) {
 }
 
 func TestHealth(t *testing.T) {
-	router := testRouter(t)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/health", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(testRouter(t), http.MethodGet, "/health")
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -220,10 +217,8 @@ func TestHealth(t *testing.T) {
 
 func TestHeadHealth(t *testing.T) {
 	router := testRouter(t)
-	get := httptest.NewRecorder()
-	router.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/health", nil))
-	head := httptest.NewRecorder()
-	router.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/health", nil))
+	get := serve(router, http.MethodGet, "/health")
+	head := serve(router, http.MethodHead, "/health")
 
 	if head.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, head.Code)
@@ -262,10 +257,7 @@ func TestRouterReturnsJSONForRoutingErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(tt.method, tt.path, nil)
-
-			testRouter(t).ServeHTTP(response, request)
+			response := serve(testRouter(t), tt.method, tt.path)
 
 			if response.Code != tt.wantStatus {
 				t.Fatalf("expected status %d, got %d", tt.wantStatus, response.Code)
@@ -281,11 +273,7 @@ func TestRouterReturnsJSONForRoutingErrors(t *testing.T) {
 }
 
 func TestGetAlbums(t *testing.T) {
-	router := testRouter(t)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/albums", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(testRouter(t), http.MethodGet, "/albums")
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -317,8 +305,7 @@ func TestGetAlbumsEmptyCollectionReturnsArray(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			router := setupRouterWithStore(scenario.store)
 			for _, current := range allStoredAlbums(scenario.store) {
-				response := httptest.NewRecorder()
-				router.ServeHTTP(response, httptest.NewRequest(http.MethodDelete, "/albums/"+current.ID, nil))
+				response := serve(router, http.MethodDelete, "/albums/"+current.ID)
 				if response.Code != http.StatusNoContent {
 					t.Fatalf("delete album: expected status %d, got %d", http.StatusNoContent, response.Code)
 				}
@@ -332,8 +319,7 @@ func TestGetAlbumsEmptyCollectionReturnsArray(t *testing.T) {
 				{path: "/albums?offset=1", wantTotal: "0"},
 			} {
 				t.Run(query.path, func(t *testing.T) {
-					response := httptest.NewRecorder()
-					router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, query.path, nil))
+					response := serve(router, http.MethodGet, query.path)
 					if response.Code != http.StatusOK {
 						t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 					}
@@ -367,10 +353,7 @@ func TestGetAlbumsPagination(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet, tt.path, nil)
-
-			testRouter(t).ServeHTTP(response, request)
+			response := serve(testRouter(t), http.MethodGet, tt.path)
 
 			if response.Code != http.StatusOK {
 				t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -416,8 +399,7 @@ func TestGetAlbumsUsesStoragePageAndTotal(t *testing.T) {
 	} {
 		t.Run(query.path, func(t *testing.T) {
 			store := &pageOnlyAlbumStore{inMemoryAlbumStore: newAlbumStore(seedAlbums()[2:])}
-			response := httptest.NewRecorder()
-			setupRouterWithStore(store).ServeHTTP(response, httptest.NewRequest(http.MethodGet, query.path, nil))
+			response := serve(setupRouterWithStore(store), http.MethodGet, query.path)
 			if response.Code != http.StatusOK {
 				t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 			}
@@ -466,10 +448,7 @@ func TestGetAlbumsRejectsInvalidPagination(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet, tt.path, nil)
-
-			testRouter(t).ServeHTTP(response, request)
+			response := serve(testRouter(t), http.MethodGet, tt.path)
 
 			if response.Code != http.StatusBadRequest {
 				t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
@@ -482,11 +461,7 @@ func TestGetAlbumsRejectsInvalidPagination(t *testing.T) {
 }
 
 func TestGetAlbumByID(t *testing.T) {
-	router := testRouter(t)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/albums/2", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(testRouter(t), http.MethodGet, "/albums/2")
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -503,11 +478,7 @@ func TestGetAlbumByID(t *testing.T) {
 }
 
 func TestGetAlbumByIDNotFound(t *testing.T) {
-	router := testRouter(t)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/albums/missing", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(testRouter(t), http.MethodGet, "/albums/missing")
 
 	if response.Code != http.StatusNotFound {
 		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.Code)
@@ -547,9 +518,7 @@ func TestPostAlbumsLocationSupportsEscapedPathSeparator(t *testing.T) {
 		t.Fatalf("expected location %q, got %q", want, location)
 	}
 
-	getResponse := httptest.NewRecorder()
-	getRequest := httptest.NewRequest(http.MethodGet, location, nil)
-	router.ServeHTTP(getResponse, getRequest)
+	getResponse := serve(router, http.MethodGet, location)
 
 	if getResponse.Code != http.StatusOK {
 		t.Fatalf("expected canonical location status %d, got %d", http.StatusOK, getResponse.Code)
@@ -1026,11 +995,7 @@ func TestPutAlbumByIDRejectsOversizedBody(t *testing.T) {
 
 func TestDeleteAlbumByID(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
-	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodDelete, "/albums/2", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(setupRouterWithStore(store), http.MethodDelete, "/albums/2")
 
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("expected status %d, got %d", http.StatusNoContent, response.Code)
@@ -1046,11 +1011,7 @@ func TestDeleteAlbumByID(t *testing.T) {
 func TestDeleteAlbumByIDNotFound(t *testing.T) {
 	store := newAlbumStore(seedAlbums())
 	before := len(allStoredAlbums(store))
-	router := setupRouterWithStore(store)
-	response := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodDelete, "/albums/missing", nil)
-
-	router.ServeHTTP(response, request)
+	response := serve(setupRouterWithStore(store), http.MethodDelete, "/albums/missing")
 
 	if response.Code != http.StatusNotFound {
 		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.Code)
@@ -1087,10 +1048,7 @@ func TestAlbumRoutesHandleConcurrentRequests(t *testing.T) {
 
 		go func(i int) {
 			defer wg.Done()
-			response := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet, "/albums", nil)
-
-			router.ServeHTTP(response, request)
+			response := serve(router, http.MethodGet, "/albums")
 			if response.Code != http.StatusOK {
 				errs <- fmt.Errorf("GET %d: expected status %d, got %d", i, http.StatusOK, response.Code)
 			}
@@ -1123,8 +1081,7 @@ func TestRoutersUseIndependentStores(t *testing.T) {
 		t.Fatalf("expected first store to contain 4 albums, got %d", got)
 	}
 
-	response = httptest.NewRecorder()
-	secondRouter.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/albums", nil))
+	response = serve(secondRouter, http.MethodGet, "/albums")
 
 	var got []album
 	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
