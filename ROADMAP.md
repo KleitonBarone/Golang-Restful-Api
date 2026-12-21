@@ -2,11 +2,6 @@
 
 ## Next
 
-- The checked-in OpenAPI output contains only the JSON and YAML documents.
-  Nothing imports the generated Go package `docs/docs.go`, but it makes `swag`
-  a direct dependency and brings in the `go-openapi` modules, including a
-  `yamlutils` release affected by GO-2026-7138.
-
 - The Scalar script tag carries a Subresource Integrity hash for the exact
   pinned file, so browsers refuse a CDN response that differs from the
   reviewed release. The version is pinned today, but its content is not checked.
@@ -17,6 +12,12 @@
   before 1.26.11, and GO-2026-6617 in `golang.org/x/net` before 0.60.0.
 
 ## Completed
+
+- The checked-in OpenAPI output contains only the JSON and YAML documents.
+  Removing the unused generated Go package `docs/docs.go` drops `swag` and the
+  `go-openapi` modules from `go.mod`, including a `yamlutils` release affected
+  by GO-2026-7138. Regeneration still uses the same pinned `swag` command, and
+  served documents are unchanged.
 
 - The test suite drops the check that router construction leaves Gin's
   process-wide `EnableDecoderDisallowUnknownFields` unchanged. Request bodies

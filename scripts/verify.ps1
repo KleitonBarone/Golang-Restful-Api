@@ -27,9 +27,9 @@ try {
         & go @arguments
         if ($LASTEXITCODE -ne 0) { throw "go $($arguments -join ' ') failed with exit code $LASTEXITCODE" }
     }
-    & go run github.com/swaggo/swag/cmd/swag@v1.16.6 init --parseFuncBody -g router.go -o $generatedRoot --packageName docs
+    & go run github.com/swaggo/swag/cmd/swag@v1.16.6 init --parseFuncBody -g router.go -o $generatedRoot --outputTypes json,yaml
     if ($LASTEXITCODE -ne 0) { throw 'Swagger generation failed' }
-    foreach ($name in @('docs.go', 'swagger.json', 'swagger.yaml')) {
+    foreach ($name in @('swagger.json', 'swagger.yaml')) {
         $expected = [IO.File]::ReadAllText((Join-Path $generatedRoot $name)).Replace("`r`n", "`n")
         $actual = [IO.File]::ReadAllText((Join-Path $PWD "docs/$name")).Replace("`r`n", "`n")
         if ($actual -cne $expected) { throw "Generated API documentation is stale: docs/$name" }
