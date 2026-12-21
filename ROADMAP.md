@@ -2,6 +2,20 @@
 
 ## Next
 
+- The checked-in OpenAPI output contains only the JSON and YAML documents.
+  Nothing imports the generated Go package `docs/docs.go`, but it makes `swag`
+  a direct dependency and brings in the `go-openapi` modules, including a
+  `yamlutils` release affected by GO-2026-7138.
+
+- The Scalar script tag carries a Subresource Integrity hash for the exact
+  pinned file, so browsers refuse a CDN response that differs from the
+  reviewed release. The version is pinned today, but its content is not checked.
+
+- Builds use a Go toolchain and `golang.org/x/net` release without known
+  vulnerabilities reachable from the server. `govulncheck` reports
+  GO-2026-6859, a `MaxBytesReader` race that can crash HTTP/1 servers, in Go
+  before 1.26.11, and GO-2026-6617 in `golang.org/x/net` before 0.60.0.
+
 ## Completed
 
 - The test suite drops the check that router construction leaves Gin's
