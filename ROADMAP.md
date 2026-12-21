@@ -2,16 +2,16 @@
 
 ## Next
 
-- The Scalar script tag carries a Subresource Integrity hash for the exact
-  pinned file, so browsers refuse a CDN response that differs from the
-  reviewed release. The version is pinned today, but its content is not checked.
-
 - Builds use a Go toolchain and `golang.org/x/net` release without known
   vulnerabilities reachable from the server. `govulncheck` reports
   GO-2026-6859, a `MaxBytesReader` race that can crash HTTP/1 servers, in Go
   before 1.26.11, and GO-2026-6617 in `golang.org/x/net` before 0.60.0.
 
 ## Completed
+
+- The Scalar script tag carries a Subresource Integrity hash for the exact
+  pinned file, so browsers refuse a CDN response that differs from the
+  reviewed release. The README explains how to update the version and hash.
 
 - The checked-in OpenAPI output contains only the JSON and YAML documents.
   Removing the unused generated Go package `docs/docs.go` drops `swag` and the

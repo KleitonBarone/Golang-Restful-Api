@@ -24,9 +24,19 @@ the tag, revalidate with GET and HEAD, and inspect a stale-tag response.
 Scalar is the documentation UI; the service does not bundle or serve Swagger UI
 pages or assets under `/swagger/`.
 
-The documentation page loads Scalar 1.76.0 from jsDelivr. To update it, review
-the new release and change the exact version in `docs/scalar.html`. Keep the
-version pinned so CDN updates cannot change the UI independently of this repo.
+The documentation page loads Scalar 1.76.0 from jsDelivr with a Subresource
+Integrity hash, so browsers refuse a file that differs from the reviewed one.
+To update it, review the new release and change both the exact version and the
+`integrity` value in `docs/scalar.html`. Keep the full
+`dist/browser/standalone.js` path: jsDelivr serves that file as published to
+npm, while the shorter package URL returns a file processed by the CDN.
+Compute the hash with PowerShell 7, using the new version in the URL:
+
+```powershell
+$url = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.76.0/dist/browser/standalone.js'
+$bytes = [Net.Http.HttpClient]::new().GetByteArrayAsync($url).Result
+'sha384-' + [Convert]::ToBase64String([Security.Cryptography.SHA384]::HashData($bytes))
+```
 
 ### Updating OpenAPI spec
 
