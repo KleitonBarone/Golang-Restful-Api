@@ -2,12 +2,13 @@
 
 ## Next
 
-- Builds use a Go toolchain and `golang.org/x/net` release without known
-  vulnerabilities reachable from the server. `govulncheck` reports
-  GO-2026-6859, a `MaxBytesReader` race that can crash HTTP/1 servers, in Go
-  before 1.26.11, and GO-2026-6617 in `golang.org/x/net` before 0.60.0.
-
 ## Completed
+
+- Builds use Go 1.26.12 through the `go.mod` toolchain directive, which CI's
+  `setup-go` also reads, and `golang.org/x/net` 0.64.0. `govulncheck` no
+  longer reports reachable Go or `x/net` vulnerabilities, including
+  GO-2026-6859 (`MaxBytesReader` race), GO-2026-6617, and GO-2026-7052
+  (HTTP/2 trailer CPU use). The module now requires Go 1.26.
 
 - The Scalar script tag carries a Subresource Integrity hash for the exact
   pinned file, so browsers refuse a CDN response that differs from the
