@@ -2,17 +2,17 @@
 
 ## Next
 
-1. CI runs a pinned `govulncheck` on pushes, pull requests, and a weekly
-   schedule in a workflow separate from canonical verification. Newly
-   published advisories for Go or module dependencies then fail visibly
-   instead of waiting for a manual scan, and local verification stays
-   independent of the vulnerability database.
-
-2. The service starts Gin in release mode unless `GIN_MODE` is set, so
+1. The service starts Gin in release mode unless `GIN_MODE` is set, so
    production logs no longer show debug route dumps or the debug-mode
    warning. Tests and local runs can still opt into debug output.
 
 ## Completed
+
+- CI runs a pinned `govulncheck` on pushes, pull requests, and a weekly
+  schedule in a workflow separate from canonical verification. Newly
+  published advisories for Go or module dependencies then fail visibly
+  instead of waiting for a manual scan, and local verification stays
+  independent of the vulnerability database.
 
 - Builds use `github.com/quic-go/quic-go` 0.59.1, which Gin pulls in for
   HTTP/3 support, so `govulncheck` no longer reports GO-2026-5676 (QPACK

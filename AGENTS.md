@@ -40,6 +40,9 @@ Windows needs a compatible MinGW-w64 compiler. The script uses `gcc` on PATH or
 the gardener's compiler under `~/.codex/tools/mingw64`. Missing prerequisites
 block implementation; do not skip race verification.
 When Swagger annotations change, regenerate the checked-in documentation.
+When changing dependencies or the Go toolchain, also run the pinned
+`govulncheck` command from `.github/workflows/vulncheck.yml`; it runs in CI
+separately from `scripts/verify.ps1`.
 
 ## Conventions
 

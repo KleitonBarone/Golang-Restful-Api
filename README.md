@@ -146,6 +146,13 @@ seconds to write its response. Request headers are limited to 16 KiB.
 
 CI runs the complete verification on Ubuntu and Windows Server 2022. The Windows
 runner supplies MinGW-w64 for the race detector; both jobs use the script below.
+A separate workflow runs a pinned `govulncheck` on pushes, pull requests, and
+weekly, so newly published advisories fail CI without making local verification
+depend on the vulnerability database. Run the same scan locally with:
+
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+```
 
 Run the same checks as CI before editing and against the final commit:
 
