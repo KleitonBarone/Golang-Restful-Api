@@ -2,21 +2,21 @@
 
 ## Next
 
-1. Builds use `github.com/quic-go/quic-go` 0.59.1, which Gin pulls in for
-   HTTP/3 support, so `govulncheck` no longer reports GO-2026-5676 (QPACK
-   trailer expansion memory exhaustion) as reachable from the server.
-
-2. CI runs a pinned `govulncheck` on pushes, pull requests, and a weekly
+1. CI runs a pinned `govulncheck` on pushes, pull requests, and a weekly
    schedule in a workflow separate from canonical verification. Newly
    published advisories for Go or module dependencies then fail visibly
    instead of waiting for a manual scan, and local verification stays
    independent of the vulnerability database.
 
-3. The service starts Gin in release mode unless `GIN_MODE` is set, so
+2. The service starts Gin in release mode unless `GIN_MODE` is set, so
    production logs no longer show debug route dumps or the debug-mode
    warning. Tests and local runs can still opt into debug output.
 
 ## Completed
+
+- Builds use `github.com/quic-go/quic-go` 0.59.1, which Gin pulls in for
+  HTTP/3 support, so `govulncheck` no longer reports GO-2026-5676 (QPACK
+  trailer expansion memory exhaustion) as reachable from the server.
 
 - Builds use Go 1.26.12 through the `go.mod` toolchain directive, which CI's
   `setup-go` also reads, and `golang.org/x/net` 0.64.0. `govulncheck` no
