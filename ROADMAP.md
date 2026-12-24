@@ -2,11 +2,13 @@
 
 ## Next
 
-1. The service starts Gin in release mode unless `GIN_MODE` is set, so
-   production logs no longer show debug route dumps or the debug-mode
-   warning. Tests and local runs can still opt into debug output.
+No capabilities are scheduled.
 
 ## Completed
+
+- The service defaults to Gin release mode at startup, suppressing debug
+  route dumps and the debug-mode warning. Set `GIN_MODE=debug` to opt into
+  debug output.
 
 - CI runs a pinned `govulncheck` on pushes, pull requests, and a weekly
   schedule in a workflow separate from canonical verification. Newly

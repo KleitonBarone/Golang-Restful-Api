@@ -11,6 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -38,8 +40,16 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	configureGinMode()
 	server := newHTTPServer(setupRouter())
 	return runHTTPServer(ctx, server, listener, shutdownTimeout)
+}
+
+func configureGinMode() {
+	// Gin reads GIN_MODE during package initialization.
+	if _, configured := os.LookupEnv(gin.EnvGinMode); !configured {
+		gin.SetMode(gin.ReleaseMode)
+	}
 }
 
 func newHTTPServer(handler http.Handler) *http.Server {

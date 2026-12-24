@@ -59,6 +59,10 @@ different address, such as `:9090`. After binding, the startup log reports
 `Listening on <address>`. Use `127.0.0.1:0` to let the OS assign a free local
 port, then use the address from that log to reach the API and `/docs`.
 
+Gin starts in release mode when `GIN_MODE` is unset, suppressing debug startup
+logs. Set `GIN_MODE=debug` to show route registration and other debug output
+during local development.
+
 To try the complete API, follow the [PowerShell album walkthrough](docs/album-workflow.md).
 It creates its own album, reads and updates it, follows next-page links to the
 end of the collection, and deletes it without changing the sample albums.

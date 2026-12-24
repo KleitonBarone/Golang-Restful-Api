@@ -9,9 +9,12 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestListenAddress(t *testing.T) {
@@ -28,6 +31,34 @@ func TestListenAddress(t *testing.T) {
 
 		if got, want := listenAddress(), ":9090"; got != want {
 			t.Fatalf("expected listen address %q, got %q", want, got)
+		}
+	})
+}
+
+func TestConfigureGinMode(t *testing.T) {
+	previous := gin.Mode()
+	t.Cleanup(func() { gin.SetMode(previous) })
+
+	t.Run("defaults to release when unset", func(t *testing.T) {
+		t.Setenv(gin.EnvGinMode, "")
+		if err := os.Unsetenv(gin.EnvGinMode); err != nil {
+			t.Fatal(err)
+		}
+		gin.SetMode(gin.DebugMode)
+
+		configureGinMode()
+		if got := gin.Mode(); got != gin.ReleaseMode {
+			t.Fatalf("expected Gin release mode, got %q", got)
+		}
+	})
+
+	t.Run("preserves explicit debug mode", func(t *testing.T) {
+		t.Setenv(gin.EnvGinMode, gin.DebugMode)
+		gin.SetMode(gin.DebugMode)
+
+		configureGinMode()
+		if got := gin.Mode(); got != gin.DebugMode {
+			t.Fatalf("expected Gin debug mode, got %q", got)
 		}
 	})
 }
