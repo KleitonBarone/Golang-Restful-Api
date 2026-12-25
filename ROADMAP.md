@@ -2,7 +2,11 @@
 
 ## Next
 
-No capabilities are scheduled.
+1. Avoid scanning the whole collection for unfiltered album counts and pages.
+   Use the collection length for totals and copy only the requested range
+   while holding the same read lock.
+2. Give developers and CI one pinned Swagger generation command so the
+   version and flags in the README and verification script cannot drift.
 
 ## Completed
 
