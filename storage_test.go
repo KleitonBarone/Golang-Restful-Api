@@ -140,3 +140,18 @@ func TestAlbumStoreFilteredPageIsDetached(t *testing.T) {
 		t.Fatalf("expected empty page and matching total one, got %v and %d", page, total)
 	}
 }
+
+func BenchmarkUnfilteredAlbumReads(b *testing.B) {
+	store := newAlbumStore(make([]album, 10_000))
+	b.Run("count", func(b *testing.B) {
+		for b.Loop() {
+			store.count("")
+		}
+	})
+	b.Run("last ten", func(b *testing.B) {
+		page := albumPage{offset: 9990, limit: 10}
+		for b.Loop() {
+			store.listPage(page)
+		}
+	})
+}

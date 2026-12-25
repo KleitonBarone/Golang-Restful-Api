@@ -40,9 +40,12 @@ func newAlbumStore(albums []album) *inMemoryAlbumStore {
 func (s *inMemoryAlbumStore) count(artist string) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if artist == "" {
+		return len(s.albums)
+	}
 	total := 0
 	for _, candidate := range s.albums {
-		if matchesArtist(candidate, artist) {
+		if candidate.Artist == artist {
 			total++
 		}
 	}
@@ -52,10 +55,19 @@ func (s *inMemoryAlbumStore) count(artist string) int {
 func (s *inMemoryAlbumStore) listPage(page albumPage) ([]album, int) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if page.artist == "" {
+		total := len(s.albums)
+		window := s.albums[min(page.offset, total):]
+		if page.limit > 0 {
+			window = window[:min(page.limit, len(window))]
+		}
+		return slices.Clone(window), total
+	}
+
 	var albums []album
 	total := 0
 	for _, candidate := range s.albums {
-		if !matchesArtist(candidate, page.artist) {
+		if candidate.Artist != page.artist {
 			continue
 		}
 		if total >= page.offset && (page.limit == 0 || len(albums) < page.limit) {
@@ -64,12 +76,6 @@ func (s *inMemoryAlbumStore) listPage(page albumPage) ([]album, int) {
 		total++
 	}
 	return albums, total
-}
-
-// matchesArtist is the single filter rule for count and listPage: an empty
-// artist matches every album, otherwise the match is exact and case-sensitive.
-func matchesArtist(candidate album, artist string) bool {
-	return artist == "" || candidate.Artist == artist
 }
 
 func (s *inMemoryAlbumStore) get(id string) (album, bool) {

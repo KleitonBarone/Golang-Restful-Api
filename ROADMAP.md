@@ -2,13 +2,14 @@
 
 ## Next
 
-1. Avoid scanning the whole collection for unfiltered album counts and pages.
-   Use the collection length for totals and copy only the requested range
-   while holding the same read lock.
-2. Give developers and CI one pinned Swagger generation command so the
+1. Give developers and CI one pinned Swagger generation command so the
    version and flags in the README and verification script cannot drift.
 
 ## Completed
+
+- Unfiltered album counts use the collection length, and unfiltered pages
+  copy only the requested range under the same read lock as the total.
+  Neither operation scans skipped albums. Artist filters still match exactly.
 
 - The service defaults to Gin release mode at startup, suppressing debug
   route dumps and the debug-mode warning. Set `GIN_MODE=debug` to opt into
