@@ -43,8 +43,11 @@ $bytes = [Net.Http.HttpClient]::new().GetByteArrayAsync($url).Result
 After modifying Swagger annotations in the Go source files, regenerate the spec:
 
 ```
-go run github.com/swaggo/swag/cmd/swag@v1.16.6 init --parseFuncBody -g router.go --outputTypes json,yaml
+pwsh -NoLogo -NoProfile -File ./scripts/generate-swagger.ps1
 ```
+
+This writes `docs/swagger.json` and `docs/swagger.yaml`. CI runs the same script
+with a temporary output directory to check freshness.
 
 ## Getting Started
 

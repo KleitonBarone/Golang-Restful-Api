@@ -2,10 +2,13 @@
 
 ## Next
 
-1. Give developers and CI one pinned Swagger generation command so the
-   version and flags in the README and verification script cannot drift.
+No capabilities are scheduled.
 
 ## Completed
+
+- Developers and CI share one pinned Swagger generation script. Local runs
+  update the checked-in JSON and YAML, and verification generates temporary
+  copies for comparison.
 
 - Unfiltered album counts use the collection length, and unfiltered pages
   copy only the requested range under the same read lock as the total.

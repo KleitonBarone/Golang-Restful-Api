@@ -27,8 +27,7 @@ try {
         & go @arguments
         if ($LASTEXITCODE -ne 0) { throw "go $($arguments -join ' ') failed with exit code $LASTEXITCODE" }
     }
-    & go run github.com/swaggo/swag/cmd/swag@v1.16.6 init --parseFuncBody -g router.go -o $generatedRoot --outputTypes json,yaml
-    if ($LASTEXITCODE -ne 0) { throw 'Swagger generation failed' }
+    & "$PSScriptRoot/generate-swagger.ps1" -OutputDirectory $generatedRoot
     foreach ($name in @('swagger.json', 'swagger.yaml')) {
         $expected = [IO.File]::ReadAllText((Join-Path $generatedRoot $name)).Replace("`r`n", "`n")
         $actual = [IO.File]::ReadAllText((Join-Path $PWD "docs/$name")).Replace("`r`n", "`n")
