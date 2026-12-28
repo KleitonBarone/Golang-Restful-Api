@@ -2,7 +2,13 @@
 
 ## Next
 
-No capabilities are scheduled.
+1. Keep album list query validation and next-page URL construction together
+   in a Gin-independent Go file. GET and HEAD handlers should only apply the
+   resulting metadata, preserving error order and overflow-safe pagination.
+
+2. Ensure the standalone JSON reader returns a zero value on typed decoding
+   errors. A valid field followed by an unknown or mistyped field can currently
+   leave partial data in the reader result, even though HTTP handlers discard it.
 
 ## Completed
 
