@@ -2,15 +2,15 @@
 
 ## Next
 
-1. Keep album list query validation and next-page URL construction together
-   in a Gin-independent Go file. GET and HEAD handlers should only apply the
-   resulting metadata, preserving error order and overflow-safe pagination.
-
-2. Ensure the standalone JSON reader returns a zero value on typed decoding
+1. Ensure the standalone JSON reader returns a zero value on typed decoding
    errors. A valid field followed by an unknown or mistyped field can currently
    leave partial data in the reader result, even though HTTP handlers discard it.
 
 ## Completed
+
+- Album list query validation and next-page URL construction share
+  `album_list_query.go`. GET and HEAD still return the same errors, totals,
+  and links, including when the next offset approaches the integer limit.
 
 - Developers and CI share one pinned Swagger generation script. Local runs
   update the checked-in JSON and YAML, and verification generates temporary

@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -47,5 +48,18 @@ func TestParseAlbumListQueryReportsFirstInvalidParameter(t *testing.T) {
 		if err == nil || err.Error() != scenario.want {
 			t.Errorf("parseAlbumListQuery(%q) error = %v, want %q", scenario.rawQuery, err, scenario.want)
 		}
+	}
+}
+
+func TestNextPageURLNearMaxInt(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	query := albumListQuery{albumPage: albumPage{limit: 2, offset: maxInt - 3}, includeMetadata: true}
+	want := "/albums?limit=2&offset=" + strconv.Itoa(maxInt-1)
+	if got := query.nextPageURL(maxInt); got != want {
+		t.Fatalf("next page = %q, want %q", got, want)
+	}
+	query.offset = maxInt - 1
+	if got := query.nextPageURL(maxInt); got != "" {
+		t.Fatalf("unexpected link on final page: %q", got)
 	}
 }

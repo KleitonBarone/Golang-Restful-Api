@@ -12,7 +12,8 @@
 
 - `main.go` starts the service, while `router.go` composes the Gin router and
   documentation endpoints.
-- `handlers.go` contains HTTP handlers, `json_request.go` reads and strictly
+- `handlers.go` contains HTTP handlers, `album_list_query.go` validates album
+  list queries and builds next-page URLs, `json_request.go` reads and strictly
   decodes JSON request bodies without HTTP concerns, `storage.go` defines the
   `albumStore` abstraction and its synchronized in-memory implementation, and
   `album.go` defines the API model and validation.
