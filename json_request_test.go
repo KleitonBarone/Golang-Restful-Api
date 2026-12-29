@@ -12,6 +12,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+func TestReadJSONRequestDiscardsPartialResult(t *testing.T) {
+	for _, body := range []string{
+		`{"title":"Kind of Blue","label":"Columbia"}`,
+		`{"title":"Kind of Blue","price":"free"}`,
+	} {
+		got, err := readJSONRequest[album](bytes.NewBufferString(body))
+		if err == nil || got != (album{}) {
+			t.Errorf("readJSONRequest(%s) = %#v, %v, want zero album and an error", body, got, err)
+		}
+	}
+}
+
 func TestDecodeJSONRequestReturnsZeroValueOnFailure(t *testing.T) {
 	for _, scenario := range []struct {
 		name        string

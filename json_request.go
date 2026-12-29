@@ -21,7 +21,7 @@ type nullRejectingRequest interface {
 // readJSONRequest reads the complete body and decodes exactly one JSON value
 // into T. It rejects text, duplicate fields, unknown fields, and nulls rejected
 // by T that encoding/json would otherwise accept. Read errors are returned
-// unwrapped.
+// unwrapped. Any error returns the zero value of T.
 func readJSONRequest[T any](body io.Reader) (T, error) {
 	var request T
 	data, err := io.ReadAll(body)
@@ -38,8 +38,11 @@ func readJSONRequest[T any](body io.Reader) (T, error) {
 
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&request)
-	return request, err
+	if err := decoder.Decode(&request); err != nil {
+		var zero T
+		return zero, err
+	}
+	return request, nil
 }
 
 // validJSONText checks the entire body for a single JSON value and rejects

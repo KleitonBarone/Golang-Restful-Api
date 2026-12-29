@@ -2,11 +2,13 @@
 
 ## Next
 
-1. Ensure the standalone JSON reader returns a zero value on typed decoding
-   errors. A valid field followed by an unknown or mistyped field can currently
-   leave partial data in the reader result, even though HTTP handlers discard it.
+No capabilities are scheduled.
 
 ## Completed
+
+- The standalone JSON reader returns the zero value alongside decoding errors,
+  even when an unknown or mistyped field follows a valid field. HTTP responses
+  are unchanged.
 
 - Album list query validation and next-page URL construction share
   `album_list_query.go`. GET and HEAD still return the same errors, totals,
