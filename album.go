@@ -35,9 +35,9 @@ type errorResponse struct {
 	Message string `json:"message"`
 }
 
-// validateAlbum checks the ID, then applies the shared field rules to every
+// validate checks the ID, then applies the shared field rules to every
 // mutable field. Error messages are client-facing.
-func validateAlbum(candidate album) error {
+func (candidate album) validate() error {
 	switch {
 	case strings.TrimSpace(candidate.ID) == "":
 		return errors.New("id is required")
@@ -48,9 +48,9 @@ func validateAlbum(candidate album) error {
 	}
 }
 
-// validateAlbumPatch requires at least one field and applies the shared field
+// validate requires at least one field and applies the shared field
 // rules to the supplied fields. Error messages are client-facing.
-func validateAlbumPatch(candidate albumPatch) error {
+func (candidate albumPatch) validate() error {
 	if candidate.Title == nil && candidate.Artist == nil && candidate.Price == nil {
 		return errors.New("at least one album field is required")
 	}

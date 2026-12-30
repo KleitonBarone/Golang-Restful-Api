@@ -99,7 +99,7 @@ func setAlbumPageHeaders(c *gin.Context, query albumListQuery, total int) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums [post]
 func (h albumHandler) postAlbums(c *gin.Context) {
-	newAlbum, ok := decodeJSONRequest(c, validateAlbum)
+	newAlbum, ok := decodeJSONRequest[album](c)
 	if !ok {
 		return
 	}
@@ -154,7 +154,7 @@ func (h albumHandler) getAlbumByID(c *gin.Context) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums/{id} [put]
 func (h albumHandler) putAlbumByID(c *gin.Context) {
-	updatedAlbum, ok := decodeJSONRequest(c, validateAlbum)
+	updatedAlbum, ok := decodeJSONRequest[album](c)
 	if !ok {
 		return
 	}
@@ -188,7 +188,7 @@ func (h albumHandler) putAlbumByID(c *gin.Context) {
 // @Failure 415 {object} errorResponse "Missing, malformed, or unsupported Content-Type; application/json is required"
 // @Router /albums/{id} [patch]
 func (h albumHandler) patchAlbumByID(c *gin.Context) {
-	changes, ok := decodeJSONRequest(c, validateAlbumPatch)
+	changes, ok := decodeJSONRequest[albumPatch](c)
 	if !ok {
 		return
 	}
@@ -206,7 +206,7 @@ func (h albumHandler) patchAlbumByID(c *gin.Context) {
 // decodes the body, and checks it with validate. It maps any read, decode, or
 // validation failure to its client-error response and returns T's zero value;
 // validation errors carry client-facing messages.
-func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) {
+func decodeJSONRequest[T interface{ validate() error }](c *gin.Context) (T, bool) {
 	var empty T
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/json" {
@@ -222,11 +222,11 @@ func decodeJSONRequest[T any](c *gin.Context, validate func(T) error) (T, bool) 
 	case err != nil:
 		respondError(c, http.StatusBadRequest, "invalid request body")
 	default:
-		err := validate(request)
-		if err == nil {
-			return request, true
+		if err := request.validate(); err != nil {
+			respondError(c, http.StatusBadRequest, err.Error())
+			return empty, false
 		}
-		respondError(c, http.StatusBadRequest, err.Error())
+		return request, true
 	}
 	return empty, false
 }

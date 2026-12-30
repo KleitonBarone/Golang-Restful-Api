@@ -2,12 +2,14 @@
 
 ## Next
 
-1. Require each JSON mutation request type to define its own validation so
-   POST, PUT, and PATCH handlers only select the request type.
-2. Keep unmatched HEAD requests bodyless at the router boundary while
-   preserving the JSON error content type and 404 status.
+- Keep unmatched HEAD requests bodyless at the router boundary while
+  preserving the JSON error content type and 404 status.
 
 ## Completed
+
+- The HTTP decoder requires a validation method on each mutation request
+  type. POST and PUT select `album`, and PATCH selects `albumPatch`.
+  Validation messages and their order are unchanged.
 
 - The standalone JSON reader returns the zero value alongside decoding errors,
   even when an unknown or mistyped field follows a valid field. HTTP responses

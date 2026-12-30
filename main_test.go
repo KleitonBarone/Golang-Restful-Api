@@ -811,6 +811,7 @@ func TestPostAlbumsValidatesRequest(t *testing.T) {
 		body        string
 		wantMessage string
 	}{
+		{name: "id before missing mutable fields", body: `{}`, wantMessage: "id is required"},
 		{name: "missing id", body: `{"title":"Kind of Blue","artist":"Miles Davis","price":29.99}`, wantMessage: "id is required"},
 		{name: "blank title", body: `{"id":"4","title":" ","artist":"Miles Davis","price":29.99}`, wantMessage: "title is required"},
 		{name: "missing artist", body: `{"id":"4","title":"Kind of Blue","price":29.99}`, wantMessage: "artist is required"},

@@ -42,7 +42,7 @@ func TestDecodeJSONRequestReturnsZeroValueOnFailure(t *testing.T) {
 			c.Request = httptest.NewRequest(http.MethodPatch, "/albums/1", bytes.NewBufferString(scenario.body))
 			c.Request.Header.Set("Content-Type", scenario.contentType)
 
-			got, ok := decodeJSONRequest(c, validateAlbumPatch)
+			got, ok := decodeJSONRequest[albumPatch](c)
 			if ok || got != (albumPatch{}) {
 				t.Fatalf("expected zero value and false, got %#v and %v", got, ok)
 			}
