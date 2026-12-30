@@ -2,7 +2,10 @@
 
 ## Next
 
-No capabilities are scheduled.
+1. Require each JSON mutation request type to define its own validation so
+   POST, PUT, and PATCH handlers only select the request type.
+2. Keep unmatched HEAD requests bodyless at the router boundary while
+   preserving the JSON error content type and 404 status.
 
 ## Completed
 
