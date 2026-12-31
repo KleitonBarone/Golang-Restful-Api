@@ -2,10 +2,12 @@
 
 ## Next
 
-- Keep unmatched HEAD requests bodyless at the router boundary while
-  preserving the JSON error content type and 404 status.
+- No capabilities are scheduled.
 
 ## Completed
+
+- Unmatched HEAD requests return 404 with the JSON error content type and
+  no response body at the router boundary.
 
 - The HTTP decoder requires a validation method on each mutation request
   type. POST and PUT select `album`, and PATCH selects `albumPatch`.

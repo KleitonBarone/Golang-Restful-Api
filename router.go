@@ -42,6 +42,9 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	router.Use(unescapePathParams)
 	router.HandleMethodNotAllowed = true
 	router.NoRoute(func(c *gin.Context) {
+		if c.Request.Method == http.MethodHead {
+			omitResponseBody(c)
+		}
 		respondError(c, http.StatusNotFound, "route not found")
 	})
 	router.NoMethod(func(c *gin.Context) {

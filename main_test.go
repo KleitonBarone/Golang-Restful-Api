@@ -218,6 +218,20 @@ func TestHeadHealth(t *testing.T) {
 	}
 }
 
+func TestHeadUnmatchedRoute(t *testing.T) {
+	response := serve(testRouter(t), http.MethodHead, "/missing")
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.Code)
+	}
+	if got := response.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Errorf("expected JSON content type, got %q", got)
+	}
+	if response.Body.Len() != 0 {
+		t.Errorf("expected no response body, got %q", response.Body.String())
+	}
+}
+
 func TestRouterReturnsJSONForRoutingErrors(t *testing.T) {
 	tests := []struct {
 		name        string
