@@ -109,6 +109,26 @@ func TestHeadOpenAPIDocument(t *testing.T) {
 	}
 }
 
+func TestDocumentationUnsatisfiableRange(t *testing.T) {
+	router := testRouter(t)
+	for _, path := range []string{"/docs", "/swagger/doc.json"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			t.Run(method+path, func(t *testing.T) {
+				request := httptest.NewRequest(method, path, nil)
+				request.Header.Set("Range", "bytes=999999999-")
+				response := httptest.NewRecorder()
+				router.ServeHTTP(response, request)
+				if response.Code != http.StatusRequestedRangeNotSatisfiable {
+					t.Fatalf("expected 416, got %d", response.Code)
+				}
+				if hasBody := response.Body.Len() > 0; hasBody != (method == http.MethodGet) {
+					t.Errorf("unexpected %s error body: %q", method, response.Body.String())
+				}
+			})
+		}
+	}
+}
+
 func TestConditionalDocumentation(t *testing.T) {
 	for _, document := range []struct {
 		path string

@@ -2,13 +2,15 @@
 
 ## Next
 
-1. Apply the bodyless HEAD rule once across the router, including range
-   errors from the embedded documentation handler. Preserve GET error bodies.
-2. Provide an on-demand PowerShell check that compares the pinned Scalar
+1. Provide an on-demand PowerShell check that compares the pinned Scalar
    script's SHA-384 digest with the integrity value in `docs/scalar.html`
    without adding a CDN request to normal verification.
 
 ## Completed
+
+- Shared router middleware suppresses HEAD response bodies, including 416
+  errors for unsatisfiable ranges on `/docs` and `/swagger/doc.json`.
+  GET requests retain their error bodies.
 
 - Unmatched HEAD requests return 404 with the JSON error content type and
   no response body at the router boundary.

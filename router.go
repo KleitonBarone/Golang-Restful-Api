@@ -39,12 +39,9 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	router.ForwardedByClientIP = false
 	router.UseRawPath = true
 	router.UnescapePathValues = false
-	router.Use(unescapePathParams)
+	router.Use(omitHeadResponseBody, unescapePathParams)
 	router.HandleMethodNotAllowed = true
 	router.NoRoute(func(c *gin.Context) {
-		if c.Request.Method == http.MethodHead {
-			omitResponseBody(c)
-		}
 		respondError(c, http.StatusNotFound, "route not found")
 	})
 	router.NoMethod(func(c *gin.Context) {
@@ -59,7 +56,7 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	// @Tags health
 	// @Success 200 "Service ready"
 	// @Router /health [head]
-	router.HEAD("/health", omitResponseBody, getHealth)
+	router.HEAD("/health", getHealth)
 	router.Match([]string{http.MethodGet, http.MethodHead}, "/health/", redirectTrailingSlash)
 	router.GET("/albums", handler.getAlbums)
 
@@ -74,7 +71,7 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	// @Header 200 {string} Link "Relative next-page URL with rel=next, included when a limited page has more matching albums"
 	// @Failure 400 "Invalid query"
 	// @Router /albums [head]
-	router.HEAD("/albums", omitResponseBody, handler.getAlbums)
+	router.HEAD("/albums", handler.getAlbums)
 	router.GET("/albums/:id", handler.getAlbumByID)
 
 	// @Summary Check whether an album exists
@@ -84,7 +81,7 @@ func setupRouterWithStore(store albumStore) *gin.Engine {
 	// @Success 200 "Album found"
 	// @Failure 404 "Album not found"
 	// @Router /albums/{id} [head]
-	router.HEAD("/albums/:id", omitResponseBody, handler.getAlbumByID)
+	router.HEAD("/albums/:id", handler.getAlbumByID)
 	router.POST("/albums", handler.postAlbums)
 	router.Match([]string{http.MethodGet, http.MethodHead, http.MethodPost}, "/albums/", redirectTrailingSlash)
 	router.PUT("/albums/:id", handler.putAlbumByID)
@@ -112,9 +109,11 @@ func registerEmbeddedDocument(router *gin.Engine, route, name, contentType strin
 	router.Match(methods, route+"/", redirectTrailingSlash)
 }
 
-// omitResponseBody lets HEAD reuse GET handlers, including their error responses.
-func omitResponseBody(c *gin.Context) {
-	c.Writer = headResponseWriter{c.Writer}
+// Even handlers that normally honor HEAD can write a body on error.
+func omitHeadResponseBody(c *gin.Context) {
+	if c.Request.Method == http.MethodHead {
+		c.Writer = headResponseWriter{c.Writer}
+	}
 }
 
 type headResponseWriter struct {

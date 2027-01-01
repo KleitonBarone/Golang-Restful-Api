@@ -17,7 +17,8 @@ func BenchmarkHeadAlbumByID(b *testing.B) {
 			store := newAlbumStore([]album{{ID: "1", Title: strings.Repeat("x", size), Artist: "Artist", Price: 10}})
 			handler := albumHandler{store: store}
 			router := gin.New()
-			router.HEAD("/albums/:id", omitResponseBody, handler.getAlbumByID)
+			router.Use(omitHeadResponseBody)
+			router.HEAD("/albums/:id", handler.getAlbumByID)
 			request := httptest.NewRequest(http.MethodHead, "/albums/1", nil)
 			b.ReportAllocs()
 			b.ResetTimer()
