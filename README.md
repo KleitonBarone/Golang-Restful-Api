@@ -30,12 +30,13 @@ To update it, review the new release and change both the exact version and the
 `integrity` value in `docs/scalar.html`. Keep the full
 `dist/browser/standalone.js` path: jsDelivr serves that file as published to
 npm, while the shorter package URL returns a file processed by the CDN.
-Compute the hash with PowerShell 7, using the new version in the URL:
+Run this on-demand PowerShell 7 check from the repository root after changing
+the URL. It downloads the pinned script and reports both hashes on mismatch.
+Review the downloaded release before accepting a new hash, then rerun the
+check. Normal verification makes no request to jsDelivr.
 
 ```powershell
-$url = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.76.0/dist/browser/standalone.js'
-$bytes = [Net.Http.HttpClient]::new().GetByteArrayAsync($url).Result
-'sha384-' + [Convert]::ToBase64String([Security.Cryptography.SHA384]::HashData($bytes))
+pwsh -NoLogo -NoProfile -File ./scripts/check-scalar.ps1
 ```
 
 ### Updating OpenAPI spec

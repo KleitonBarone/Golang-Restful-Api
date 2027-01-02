@@ -2,11 +2,13 @@
 
 ## Next
 
-1. Provide an on-demand PowerShell check that compares the pinned Scalar
-   script's SHA-384 digest with the integrity value in `docs/scalar.html`
-   without adding a CDN request to normal verification.
+No capabilities are scheduled.
 
 ## Completed
+
+- An on-demand PowerShell check compares the pinned Scalar script's SHA-384
+  digest with the integrity value in `docs/scalar.html`. Normal verification
+  tests the comparison offline.
 
 - Shared router middleware suppresses HEAD response bodies, including 416
   errors for unsatisfiable ranges on `/docs` and `/swagger/doc.json`.
